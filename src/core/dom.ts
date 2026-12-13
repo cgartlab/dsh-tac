@@ -22,25 +22,57 @@ const rightPanelElement = (): Element | null => {
 };
 
 /**
+ * The layout frame that owns the right column.
+ *
+ * DSH 0.3 records the column's target state here (`data-rightbar-collapsed` only while
+ * collapsed), which is the closest thing to an authoritative answer without asking the service.
+ */
+const rightbarFrameElement = (): Element | null => {
+  try {
+    return (
+      (document.querySelector('[data-rightbar-collapsed]') as Element | null) ||
+      (document.querySelector('[data-rightbar-col]')?.parentElement ?? null) ||
+      (document.querySelector('[class*="_frame"]') as Element | null)
+    );
+  } catch (error) {
+    return null;
+  }
+};
+
+/**
  * Whether the right pane is expanded.
  *
- * The `data-sidebar-right-open` attribute is present in BOTH states, so testing for its
- * existence reads a collapsed pane as open. Only the value decides: absence or an explicit
- * falsy value means collapsed, while a bare attribute (empty string) is how React renders a
- * true boolean.
+ * DSH 0.2.x marked the dock panel with `data-sidebar-right-open`, present in BOTH states, so
+ * testing for its existence read a collapsed pane as open; only the value decides there.
+ *
+ * DSH 0.3 replaced that model with a tabbed dock and moved the flag to the frame: the column is
+ * open unless the frame carries `data-rightbar-collapsed`. The old panel marker now survives
+ * only in the fullscreen presentation, so trusting it alone reported every docked-open board as
+ * collapsed. Read the host's own target flag first for that build, keep the legacy value test
+ * for older ones, and fall back to the rendered column width when neither marker exists.
  */
 export function isRightPanelExpanded(): boolean {
   const panel = rightPanelElement();
-  if (!panel) return false;
-  let value: string | null = null;
-  try {
-    value = panel.getAttribute('data-sidebar-right-open');
-  } catch (error) {
-    return false;
+  if (panel) {
+    let value: string | null = null;
+    try {
+      value = panel.getAttribute('data-sidebar-right-open');
+    } catch (error) {
+      return false;
+    }
+    if (value === null) return false;
+    const normalized = value.trim().toLowerCase();
+    return normalized !== 'false' && normalized !== '0' && normalized !== 'off';
   }
-  if (value === null) return false;
-  const normalized = value.trim().toLowerCase();
-  return normalized !== 'false' && normalized !== '0' && normalized !== 'off';
+  const frame = rightbarFrameElement();
+  if (frame) {
+    try {
+      return !frame.hasAttribute('data-rightbar-collapsed');
+    } catch (error) {
+      return false;
+    }
+  }
+  return hostRightbarWidth() >= 40;
 }
 
 /** The right pane's rendered width in CSS pixels, or 0 when it is not rendered. */

@@ -1988,6 +1988,13 @@ test('auto-repeat and IME composition never trigger a shortcut', () => {
  */
 function connectBoardPane(harness, options) {
   const frame = Boolean(options && options.frame);
+  /* DSH 0.3 replaced the dock's `data-sidebar-right-open` marker with a frame-level
+     `data-rightbar-collapsed` flag and the tab body only carries the old marker while it is
+     shown as a fullscreen overlay. `tabbed` reproduces that shape so the probes keep a fixture
+     for both hosts. */
+  const tabbed = Boolean(options && options.tabbed);
+  const frameNode = tabbed ? new VirtualNode('div', { class: '_frame', 'data-rightbar-collapsed': 'true' }, [], harness.doc) : null;
+  if (frameNode) harness.doc.__addRoot(frameNode);
   /* `width` is what the column actually renders (0 while closed); `preferred` is the width the
      host remembers for the next open. A frame host keeps the panel mounted with
      `data-sidebar-right-open="true"` after `closeRightbar` — that stale flag is what made an
@@ -1998,7 +2005,8 @@ function connectBoardPane(harness, options) {
   const column = new VirtualNode('div', { 'data-rightbar-col': '', className: '_rightbarCol' }, [], harness.doc);
   const fullscreenNode = new VirtualNode('div', { 'data-rightbar-fullscreen': 'true' }, [], harness.doc);
   column.getBoundingClientRect = () => ({ width: state.width, height: 400, top: 0, left: 800, right: 800 + state.width, bottom: 400 });
-  harness.doc.__addRoot(column);
+  if (frameNode) frameNode.appendChild(column);
+  else harness.doc.__addRoot(column);
   /* Mirror the host's absolutely positioned tab body: it lives INSIDE the column element, and
      clamping the column to width 0 does not move it, so it stays painted outside the visible area.
      A body is only really gone when the host unmounts it. */
@@ -2028,10 +2036,27 @@ function connectBoardPane(harness, options) {
     } else if (body.parentNode === column) {
       column.removeChild(body);
     }
-    if (mounted) panel.setAttribute('data-sidebar-right-open', '');
-    else panel.removeAttribute('data-sidebar-right-open');
-    if (mounted) harness.doc.__addRoot(panel);
-    else harness.doc.__removeRoot(panel);
+    if (tabbed) {
+      /* 0.3: the frame reports the column's target state; the old dock marker survives only in
+         the fullscreen presentation. */
+      if (frameNode) {
+        if (state.expanded) frameNode.removeAttribute('data-rightbar-collapsed');
+        else frameNode.setAttribute('data-rightbar-collapsed', 'true');
+      }
+      if (state.fullscreen) {
+        panel.setAttribute('data-sidebar-right-open', 'true');
+        harness.doc.__addRoot(panel);
+      } else {
+        panel.removeAttribute('data-sidebar-right-open');
+        harness.doc.__removeRoot(panel);
+      }
+    } else if (mounted) {
+      panel.setAttribute('data-sidebar-right-open', '');
+      harness.doc.__addRoot(panel);
+    } else {
+      panel.removeAttribute('data-sidebar-right-open');
+      harness.doc.__removeRoot(panel);
+    }
     if (state.fullscreen) harness.doc.__addRoot(fullscreenNode);
     else harness.doc.__removeRoot(fullscreenNode);
   }
@@ -2058,6 +2083,14 @@ function connectBoardPane(harness, options) {
     harness.services.calls.sidebarToggleExpanded.push(state.expanded);
     sync();
   };
+  if (tabbed) {
+    /* 0.3 dropped `closeTab()`; callers must name the tab through `close(tabId)`. */
+    delete harness.services.sidebarRight.closeTab;
+    harness.services.sidebarRight.close = () => {
+      state.bodyMounted = false;
+      sync();
+    };
+  }
   harness.services.sidebarRight.commandTarget = () => (state.kind ? 'board' : undefined);
   harness.services.sidebarRight.toggleFullscreen = () => {
     state.fullscreen = !state.fullscreen;
@@ -2104,6 +2137,55 @@ test('Alt+N opens the narrow board and the next press closes it', () => {
 
   harness.pressCombo('alt+KeyN');
   assert.equal(state.expanded, false, 'the same key closes the pane it opened');
+});
+
+test('a DSH 0.3 tabbed host reads its frame flag instead of the retired dock marker', () => {
+  const harness = createHarness();
+  const state = connectBoardPane(harness, { frame: true, tabbed: true });
+  harness.resetState();
+  harness.clearSpies();
+
+  /* Regression: 0.6.5 judged the column by `[class*="_panel"][data-sidebar-right-open]`, which
+     0.3 keeps only for the fullscreen overlay, so every docked-open board was recorded as
+     collapsed in the diagnostics — the same misreading that made a healthy board look broken. */
+  harness.pressCombo('alt+KeyN');
+  assert.equal(state.width, 380, 'Alt+N still opens the narrow column through the frame API');
+  const before = sidebarLogEntries(harness).filter((entry) => entry.scope === 'board' && entry.message === 'toggle').pop();
+  assert.equal(before && before.data && before.data.panelFlag, false, 'the collapsed frame flag reads as closed');
+
+  /* Every toggle logs the state it is about to change, so the closing press is what proves the
+     open column was read as expanded. */
+  harness.pressCombo('alt+KeyN');
+  assert.equal(state.expanded, false, 'the same key collapses the column on the tabbed host');
+  const closing = sidebarLogEntries(harness).filter((entry) => entry.scope === 'board' && entry.message === 'toggle').pop();
+  assert.equal(closing && closing.data && closing.data.panelFlag, true, 'the open frame flag reads as expanded');
+});
+
+test('the board capsule advertises the board shortcuts, not the palette ones', () => {
+  const harness = createHarness();
+  harness.resetState();
+  const entry = harness.registrations.find((item) => item.spec.name === 'conversation.header.leading');
+  assert.ok(entry, 'the header cluster is registered');
+  const injected = entry.spec.inject();
+  const props = Object.assign({}, injected, {
+    useSessions: (selector) => selector(harness.sessions()),
+    useSessionStatus: (selector) => selector(new Map()),
+    useWorkspaces: (selector) => selector({ items: [], archivedSessionIds: [] }),
+    useSettings: (selector) => selector(injected.hooks.settings.getSnapshot()),
+    usePalette: (selector) => selector(injected.hooks.palette.getSnapshot()),
+    t: harness.ctx.locale.bind('projectBoard')
+  });
+  const instance = harness.runtime.mount(entry.component, props, (node) => harness.doc.__setComponentRoot('header', node));
+  instance.render();
+  const capsule = harness.doc.querySelectorAll('.pbx-capsule')[0];
+  assert.ok(capsule, 'the capsule button renders');
+  const title = String(capsule.attributes.title || '');
+  /* Regression: the tooltip used to print `shortcuts.prev` / `shortcuts.next` — the palette's
+     previous/next items — so hovering the board button taught a combo that does nothing here. */
+  assert.match(title, /Alt\+N/, 'the narrow-board shortcut is named');
+  assert.match(title, /Alt\+B/, 'the medium-board shortcut is named');
+  assert.match(title, /Alt\+V/, 'the fullscreen-board shortcut is named');
+  assert.doesNotMatch(title, /Alt\+I/, 'the palette "previous item" combo is not advertised as a board key');
 });
 
 test('a size key opens its own size and any size key closes the board', () => {

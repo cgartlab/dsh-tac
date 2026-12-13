@@ -19,6 +19,21 @@ export interface PaletteSnapshot {
   move: { dir: number; at: number };
 }
 
+/**
+ * The keys the board opens with, formatted for the capsule tooltip.
+ *
+ * The board has one key per presentation (`sidebarBoard` narrow, `panelHalf` medium, `panelFull`
+ * fullscreen); the capsule opens the default one, so the tooltip lists all three the way
+ * README does. Missing entries are skipped instead of printing `undefined`.
+ */
+function boardShortcutHint(shortcuts: Settings['shortcuts'] | undefined): string {
+  const source = shortcuts || DEFAULT_SETTINGS.shortcuts;
+  const keys = [source.sidebarBoard, source.panelHalf, source.panelFull]
+    .filter((combo): combo is string => typeof combo === 'string' && combo.length > 0)
+    .map((combo) => comboDisplay(combo));
+  return keys.length > 0 ? ' · ' + keys.join(' / ') : '';
+}
+
 export interface PaletteStore {
   getSnapshot(): PaletteSnapshot;
   set(patch: Partial<PaletteSnapshot>): void;
@@ -46,16 +61,20 @@ export interface HeaderButtonsProps {
   placement?: 'header' | 'composer';
 }
 
+/* These three are the slot entry points. They call the renderer instead of returning
+   `h(HeaderButtons, …)` so the tree they hand the host is the real markup: a wrapper element
+   would hide the whole row behind one opaque component node from anything inspecting the
+   rendered result (the repo's own slot tests included). None of them owns hook state. */
 export function HeaderLeading(props: HeaderButtonsProps): unknown {
-  return h(HeaderButtons, Object.assign({}, props, { side: 'left', placement: 'header' }));
+  return HeaderButtons(Object.assign({}, props, { side: 'left', placement: 'header' }));
 }
 
 export function HeaderUtilities(props: HeaderButtonsProps): unknown {
-  return h(HeaderButtons, Object.assign({}, props, { side: 'right', placement: 'header' }));
+  return HeaderButtons(Object.assign({}, props, { side: 'right', placement: 'header' }));
 }
 
 export function ComposerDockButtons(props: HeaderButtonsProps): unknown {
-  return h(HeaderButtons, Object.assign({}, props, { side: 'composer', placement: 'composer' }));
+  return HeaderButtons(Object.assign({}, props, { side: 'composer', placement: 'composer' }));
 }
 
 type HeaderButtonNode = unknown;
@@ -197,7 +216,10 @@ export function HeaderButtons(props: HeaderButtonsProps): unknown {
             {
               type: 'button',
               className: 'pbx-capsule',
-              title: t('nav.openBoard') + ' · ' + comboDisplay(config.shortcuts.prev) + ' / ' + comboDisplay(config.shortcuts.next),
+              /* Name the keys that actually open the board. This used to print `prev` / `next`,
+                 which are the palette's previous/next items: the tooltip advertised two combos
+                 that do nothing to the board, so a reader had no way to learn Alt+N/B/V from it. */
+              title: t('nav.openBoard') + boardShortcutHint(config.shortcuts),
               onClick: () => {
                 if (showBoard && openBoard) openBoard();
               }
