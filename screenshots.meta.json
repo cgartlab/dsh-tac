@@ -1,51 +1,51 @@
 {
-  "$comment": "Capture metadata for the README screenshots. `showsVersion` is the release whose UI the image depicts; bump it only after re-capturing (or re-verifying against the current build). `sources` are the code files the image actually depicts and `verifiedThrough` is the commit at which the image was last confirmed to match them — `npm run check` diffs those files from that commit to HEAD and warns with the changed list, so an outdated capture cannot hide. A `showsVersion` behind package.json fails the check unless the path is listed in acknowledgedStale with a reason. See docs/screenshots.md.",
-  "images": [
-    {
-      "path": "docs/screenshots/board.png",
-      "showsVersion": "0.6.0",
-      "capturedAt": "2026-11-12",
-      "sha256": "4866d936b9716033703b52fb1ecc51fe6cb17dbd1ca5c7af4a62a454ec38fcf5",
-      "sources": [
-        "src/features/board.ts",
-        "src/features/responsive-board.ts",
-        "src/features/header.ts"
-      ],
-      "verifiedThrough": "c1333a9"
-    },
-    {
-      "path": "docs/screenshots/hud.png",
-      "showsVersion": "0.6.0",
-      "capturedAt": "2026-11-12",
-      "sha256": "c8b7451edc8eee52018f4ebac5b35c169b6990f23e6399595991fa52d4b5bec6",
-      "sources": [
-        "src/features/hud.ts"
-      ],
-      "verifiedThrough": "c1333a9"
-    },
-    {
-      "path": "docs/screenshots/palette.png",
-      "showsVersion": "0.6.0",
-      "capturedAt": "2026-11-12",
-      "sha256": "59c84c8f76a96ed2d71876ba7272fb98b8861b3432f89eabe25285f06eb5dd2e",
-      "sources": [
-        "src/features/palette.ts"
-      ],
-      "verifiedThrough": "c1333a9"
-    }
-  ],
-  "acknowledgedStale": [
-    {
-      "reason": "Images were captured against 0.6.0; 0.6.1 and 0.6.2 change no depicted surface (board toolbar, palette and HUD visuals are unchanged).",
-      "path": "docs/screenshots/board.png"
-    },
-    {
-      "reason": "Images were captured against 0.6.0; 0.6.1 and 0.6.2 change no depicted surface (board toolbar, palette and HUD visuals are unchanged).",
-      "path": "docs/screenshots/hud.png"
-    },
-    {
-      "reason": "Images were captured against 0.6.0; 0.6.1 and 0.6.2 change no depicted surface (board toolbar, palette and HUD visuals are unchanged).",
-      "path": "docs/screenshots/palette.png"
-    }
-  ]
+    "$comment": "Capture metadata for the README screenshots. `showsVersion` is the release whose UI the image depicts; bump it only after re-capturing (or re-verifying against the current build). `sources` are the code files the image actually depicts and `verifiedThrough` is the commit at which the image was last confirmed to match them — `npm run check` diffs those files from that commit to HEAD and warns with the changed list, so an outdated capture cannot hide. A `showsVersion` behind package.json fails the check unless the path is listed in acknowledgedStale with a reason. See docs/screenshots.md.",
+    "images": [
+        {
+            "path": "docs/screenshots/board.png",
+            "showsVersion": "0.6.0",
+            "capturedAt": "2026-11-12",
+            "sha256": "4866d936b9716033703b52fb1ecc51fe6cb17dbd1ca5c7af4a62a454ec38fcf5",
+            "sources": [
+                "src/features/board.ts",
+                "src/features/responsive-board.ts",
+                "src/features/header.ts"
+            ],
+            "verifiedThrough": "c1333a9"
+        },
+        {
+            "path": "docs/screenshots/hud.png",
+            "showsVersion": "0.6.0",
+            "capturedAt": "2026-11-12",
+            "sha256": "c8b7451edc8eee52018f4ebac5b35c169b6990f23e6399595991fa52d4b5bec6",
+            "sources": [
+                "src/features/hud.ts"
+            ],
+            "verifiedThrough": "c1333a9"
+        },
+        {
+            "path": "docs/screenshots/palette.png",
+            "showsVersion": "0.6.0",
+            "capturedAt": "2026-11-12",
+            "sha256": "59c84c8f76a96ed2d71876ba7272fb98b8861b3432f89eabe25285f06eb5dd2e",
+            "sources": [
+                "src/features/palette.ts"
+            ],
+            "verifiedThrough": "c1333a9"
+        }
+    ],
+    "acknowledgedStale": [
+        {
+            "reason": "Images were captured against 0.6.0; no release since then changes the depicted surface (board toolbar, palette and HUD visuals are unchanged).",
+            "path": "docs/screenshots/board.png"
+        },
+        {
+            "reason": "Images were captured against 0.6.0; no release since then changes the depicted surface (board toolbar, palette and HUD visuals are unchanged).",
+            "path": "docs/screenshots/hud.png"
+        },
+        {
+            "reason": "Images were captured against 0.6.0; no release since then changes the depicted surface (board toolbar, palette and HUD visuals are unchanged).",
+            "path": "docs/screenshots/palette.png"
+        }
+    ]
 }

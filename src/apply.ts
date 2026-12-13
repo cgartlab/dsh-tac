@@ -477,7 +477,7 @@ export function apply(ctx: HostContext): void {
    */
   const closeDockBoard = (): void => {
     const strayAtEntry = Boolean(strayBoardBody());
-    logEvent('info', 'board', 'close-attempt', { shown: boardPaneShown(), stray: strayAtEntry, width: Math.round(rightbarWidthNow()) });
+    logEvent('info', 'board', 'close-attempt', { shown: boardPaneShown(), stray: strayAtEntry, width: Math.round(rightbarWidthNow()), panelFlag: isRightPanelExpanded() });
     /* Close whenever anything is painted: a clamped column leaves a stray body on screen, and
        checking only `boardPaneShown()` skipped exactly that case. */
     if (!boardPaneShown() && !strayAtEntry) return;
@@ -502,7 +502,14 @@ export function apply(ctx: HostContext): void {
            column geometry and confused the next open. */
         node.style.visibility = 'hidden';
         node.style.pointerEvents = 'none';
-        logEvent('warn', 'board', 'close-concealed', { width });
+        /* DSH 0.3 keeps the tab body painted at its full width under a column that is already
+           clamped to 0 and `overflow: visible`, so hiding it IS the close — not a failure. Log
+           that at info, and keep `warn` for the real fault: a host that ignored the close and
+           left the column showing.
+           (Reading this as a warning on every close of 0.6.5 made a healthy 0.3.0 board look
+           broken in the plugin's own diagnostics.) */
+        const columnWidth = Math.round(rightbarWidthNow());
+        logEvent(columnWidth >= 40 ? 'warn' : 'info', 'board', 'close-concealed', { width, columnWidth });
         return true;
       } catch (error) {
         return false;
@@ -791,7 +798,10 @@ export function apply(ctx: HostContext): void {
     return false;
   };
   const toggleNativeBoard = (mode: string): void => {
-    logEvent('info', 'board', 'toggle', { mode: mode, shown: boardPaneShown(), active: rightBoardActive(), width: Math.round(rightbarWidthNow()) });
+    /* `panelFlag` is the host's own expanded answer (frame flag on DSH 0.3, dock flag before it);
+       logging it beside the measured width is what tells a later reader whether the host and the
+       geometry disagreed — the exact confusion that made 0.6.5 read a docked board as collapsed. */
+    logEvent('info', 'board', 'toggle', { mode: mode, shown: boardPaneShown(), active: rightBoardActive(), width: Math.round(rightbarWidthNow()), panelFlag: isRightPanelExpanded() });
     lastBoardIntentAt = Date.now();
     try {
       const sidebarRight = ctx.sidebarRight;

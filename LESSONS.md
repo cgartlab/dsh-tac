@@ -152,6 +152,11 @@
 
 - 失误：0.6.1 用"面板属性 + 宽度回退"两层推断看板是否打开；rc.3 关闭后仍把面板挂在 DOM 里（属性保持 true、面板宽度仍是全宽），两层推断都把"已关闭"读成"已打开"，Alt+N 于是永远走关闭分支——用户看到的是"怎么按都收不起来"→ 规则：**可见性判据只能有一个，而且必须是渲染结果**（frame 列宽度），属性/服务标志一律只用于*执行*动作，不能用于*判断*状态；任何"是否显示"的探测都要能被用户肉眼复核 → 证据：`src/core/dom.ts`（列宽权威）、`src/apply.ts`（`boardPaneShown`）、`test/shortcuts.test.cjs`（`connectBoardPane` 复刻 rc.3 的陈旧标志 + 开→关→再开回归）
 - 失误：0.6.4 的可见性判据要求"看板内容在右栏列内"，而全屏时面板是覆盖整个 frame 的 overlay、内容比列更宽，于是全屏被读成"隐藏"，Alt+V 第二次按下仍走打开分支（只能开不能关）→ 规则：同一功能的展示形态不止一种（停靠 / 半宽 / 全屏），**判据必须覆盖所有形态**：先认宿主给的形态标记（`data-rightbar-fullscreen`），再按该形态应有的几何读尺寸；每种形态都要有一条回归测试 → 证据：`src/core/dom.ts`（`boardPanePainted` 先判全屏）、`test/shortcuts.test.cjs`（Alt+V 两条用例）
+
+- 失误：DSH 0.3.0 把右侧栏换成带标签页的停靠面板，`[class*="_panel"][data-sidebar-right-open]` 这个 0.2 的标记只剩全屏时还在，于是 `isRightPanelExpanded()` 在"停靠展开"时返回 false，诊断日志把展开写成已收起；同一版里 `sidebarRight.closeTab()` 也被 `close(tabId)` 取代，插件里以「方法存在」为条件的替换路径静默跳过，表面全绿只有日志在骗人 → 规则：宿主大版本改版后，先读随包发布的**源码与类型**（`app.asar` 里带 `src/**.ts` 与 README，比压缩后的 `client.js` 可信），逐条核对插件读过的每个属性与服务方法；**"属性还在"不等于"语义还在"**，能力探测（`typeof x.fn === 'function'`）要在每次大版本重新点名核对；布局类状态一律"新版标记优先 + 旧版兼容 + 几何兜底"三层，并把优先级写进注释 → 证据：DSH 0.3.0-rc.1 的 `dsh-client-ui-layout`（frame 的 `data-rightbar-collapsed`）、`dsh-client-ui-sidebar-right/src/client/service.ts`（`close(tabId)` 取代 `closeTab()`）、本轮 `src/core/dom.ts`
+
+- 失误：0.6.5 每关闭一次停靠看板就记一条 `board:close-concealed` **warning**，而那其实是 DSH 0.3 的正常现象——列被夹到 0，标签内容仍按全宽挂在 `overflow:visible` 的列里，必须由插件自己隐藏 → 规则：凡是"插件替宿主收尾"的动作，日志级别按**是否偏离宿主预期**定：正常收尾记 info，只有宿主没执行动作（列宽仍在）才 warn；否则健康环境会被自己的日志判成故障，排查时先怀疑错对象 → 证据：本轮 `src/apply.ts`（`concealStray`）
+
 ## 验证方法
 
 - 失误：0.6.2/0.6.3 用"列宽 0"当"已关闭"，用户实际看到的是宿主把列夹到 0、标签内容仍以全宽挂在绝对定位层上继续显示（"画布变宽、看板还在，像开了两层"）→ 规则：**几何测量必须对准真正绘制的内容**——判断面板是否可见要看"内容是否画在面板范围内且尺寸非零"，并同时检查"有没有画在外面的残留副本"；只测容器尺寸会把被夹住的绝对定位层判成已隐藏 → 证据：`src/core/dom.ts` 的 `boardPanePainted` / `strayBoardBody`，`test/shortcuts.test.cjs` 的 "a body left painted after the column clamps" 回归

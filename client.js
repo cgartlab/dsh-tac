@@ -1,4 +1,4 @@
-/*! dsh-tac 0.6.5 — generated from src/ by scripts/build.mjs; do not edit */
+/*! dsh-tac 0.6.6 — generated from src/ by scripts/build.mjs; do not edit */
 "use strict";
 (() => {
   // src/constants.ts
@@ -519,18 +519,35 @@
       return null;
     }
   };
+  var rightbarFrameElement = () => {
+    try {
+      return document.querySelector("[data-rightbar-collapsed]") || (document.querySelector("[data-rightbar-col]")?.parentElement ?? null) || document.querySelector('[class*="_frame"]');
+    } catch (error) {
+      return null;
+    }
+  };
   function isRightPanelExpanded() {
     const panel = rightPanelElement();
-    if (!panel) return false;
-    let value = null;
-    try {
-      value = panel.getAttribute("data-sidebar-right-open");
-    } catch (error) {
-      return false;
+    if (panel) {
+      let value = null;
+      try {
+        value = panel.getAttribute("data-sidebar-right-open");
+      } catch (error) {
+        return false;
+      }
+      if (value === null) return false;
+      const normalized = value.trim().toLowerCase();
+      return normalized !== "false" && normalized !== "0" && normalized !== "off";
     }
-    if (value === null) return false;
-    const normalized = value.trim().toLowerCase();
-    return normalized !== "false" && normalized !== "0" && normalized !== "off";
+    const frame = rightbarFrameElement();
+    if (frame) {
+      try {
+        return !frame.hasAttribute("data-rightbar-collapsed");
+      } catch (error) {
+        return false;
+      }
+    }
+    return hostRightbarWidth() >= 40;
   }
   function hostRightbarWidth() {
     try {
@@ -4197,14 +4214,19 @@
   }
 
   // src/features/header.ts
+  function boardShortcutHint(shortcuts) {
+    const source = shortcuts || DEFAULT_SETTINGS.shortcuts;
+    const keys = [source.sidebarBoard, source.panelHalf, source.panelFull].filter((combo) => typeof combo === "string" && combo.length > 0).map((combo) => comboDisplay(combo));
+    return keys.length > 0 ? " · " + keys.join(" / ") : "";
+  }
   function HeaderLeading(props) {
-    return h(HeaderButtons, Object.assign({}, props, { side: "left", placement: "header" }));
+    return HeaderButtons(Object.assign({}, props, { side: "left", placement: "header" }));
   }
   function HeaderUtilities(props) {
-    return h(HeaderButtons, Object.assign({}, props, { side: "right", placement: "header" }));
+    return HeaderButtons(Object.assign({}, props, { side: "right", placement: "header" }));
   }
   function ComposerDockButtons(props) {
-    return h(HeaderButtons, Object.assign({}, props, { side: "composer", placement: "composer" }));
+    return HeaderButtons(Object.assign({}, props, { side: "composer", placement: "composer" }));
   }
   function HeaderButtons(props) {
     const { useSessions, useSessionStatus, useWorkspaces, t, openBoard } = props;
@@ -4335,7 +4357,10 @@
         {
           type: "button",
           className: "pbx-capsule",
-          title: t("nav.openBoard") + " · " + comboDisplay(config.shortcuts.prev) + " / " + comboDisplay(config.shortcuts.next),
+          /* Name the keys that actually open the board. This used to print `prev` / `next`,
+             which are the palette's previous/next items: the tooltip advertised two combos
+             that do nothing to the board, so a reader had no way to learn Alt+N/B/V from it. */
+          title: t("nav.openBoard") + boardShortcutHint(config.shortcuts),
           onClick: () => {
             if (showBoard && openBoard) openBoard();
           }
@@ -7749,7 +7774,7 @@
     };
     const closeDockBoard = () => {
       const strayAtEntry = Boolean(strayBoardBody());
-      logEvent("info", "board", "close-attempt", { shown: boardPaneShown(), stray: strayAtEntry, width: Math.round(rightbarWidthNow()) });
+      logEvent("info", "board", "close-attempt", { shown: boardPaneShown(), stray: strayAtEntry, width: Math.round(rightbarWidthNow()), panelFlag: isRightPanelExpanded() });
       if (!boardPaneShown() && !strayAtEntry) return;
       const collapseDock = () => {
         try {
@@ -7767,7 +7792,8 @@
           const width = Math.round(node.getBoundingClientRect().width);
           node.style.visibility = "hidden";
           node.style.pointerEvents = "none";
-          logEvent("warn", "board", "close-concealed", { width });
+          const columnWidth = Math.round(rightbarWidthNow());
+          logEvent(columnWidth >= 40 ? "warn" : "info", "board", "close-concealed", { width, columnWidth });
           return true;
         } catch (error) {
           return false;
@@ -8002,7 +8028,7 @@
       return false;
     };
     const toggleNativeBoard = (mode) => {
-      logEvent("info", "board", "toggle", { mode, shown: boardPaneShown(), active: rightBoardActive(), width: Math.round(rightbarWidthNow()) });
+      logEvent("info", "board", "toggle", { mode, shown: boardPaneShown(), active: rightBoardActive(), width: Math.round(rightbarWidthNow()), panelFlag: isRightPanelExpanded() });
       lastBoardIntentAt = Date.now();
       try {
         const sidebarRight = ctx.sidebarRight;
