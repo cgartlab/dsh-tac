@@ -436,6 +436,7 @@ export function apply(ctx: HostContext): void {
     } catch (error) {
       /* ignore */
     }
+    announceLayout();
     if (!boardPaneShown()) {
       if (!showRightPane()) {
         try {
@@ -520,6 +521,7 @@ export function apply(ctx: HostContext): void {
     }
     /* Whatever was painted before must be gone afterwards. A clamped column leaves the absolutely
        positioned tab body painted outside it, so check for a visible body, not for a width. */
+    announceLayout();
     later(() => {
       if (!boardPaneShown() && !strayBoardBody()) {
         clearConcealed();
@@ -601,11 +603,21 @@ export function apply(ctx: HostContext): void {
       if (raf) window.cancelAnimationFrame(raf);
     };
   }, 'project-board: remember board width');
+  /** Tell overlay consumers (the HUD pill) that the right column just changed, so they do not
+      wait for their next sample. Purely an advisory event: they re-read the DOM themselves. */
+  const announceLayout = (): void => {
+    try {
+      window.dispatchEvent(new CustomEvent('pbx-layout-changed'));
+    } catch (error) {
+      /* ignore */
+    }
+  };
   const toggleRightbarFullscreen = (): void => {
     try {
       const sidebarRight = ctx.sidebarRight;
       const target = sidebarRight && typeof sidebarRight.commandTarget === 'function' ? sidebarRight.commandTarget() : undefined;
       if (target && typeof sidebarRight.toggleFullscreen === 'function') sidebarRight.toggleFullscreen(target);
+      announceLayout();
     } catch (error) {
       /* ignore */
     }

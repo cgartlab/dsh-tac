@@ -3963,6 +3963,47 @@ test('a floating list at its default anchor only collapses when the sidebar open
 
   harness.doc.__removeRoot(frame);
 });
+test('the floating list yields to the board column and returns to its anchor', () => {
+  /* Regression: DSH 0.3 docks the board on the right, exactly where the list's default anchor
+     sits, so the pill covered the board toolbar. The board column now reserves that space. */
+  const harness = createHarness();
+  const frame = new VirtualNode('div', { className: 'AppFrame_frame' }, [], harness.doc);
+  frame.style.gridTemplateColumns = '280px minmax(0px, 1fr) minmax(0px, 0px)';
+  frame.attributes.style = 'grid-template-columns: 280px minmax(0px, 1fr) minmax(0px, 0px)';
+  /* The native sidebar is expanded here on purpose: it must not outrank the board, because its
+     corner is free while the board's column is not. */
+  const sidebar = new VirtualNode('div', { class: '_sidebarCol' }, [], harness.doc);
+  sidebar.getBoundingClientRect = () => ({ width: 280, height: 800, top: 0, left: 0, right: 280, bottom: 800 });
+  frame.appendChild(sidebar);
+  const right = new VirtualNode('div', { 'data-rightbar-col': '' }, [], harness.doc);
+  let rightWidth = 0;
+  right.getBoundingClientRect = () => ({ width: rightWidth, height: 800, top: 0, left: 1680 - rightWidth, right: 1680, bottom: 800 });
+  frame.appendChild(right);
+  harness.doc.__addRoot(frame);
+
+  const hud = harness.mountHud('hud');
+  const settle = () => {
+    for (let i = 0; i < 4; i += 1) {
+      harness.runIntervals();
+      harness.runTimers();
+      hud.render();
+    }
+  };
+  settle();
+  assert.ok(/default/.test(hud.node.className), 'the list starts on its default anchor');
+
+  rightWidth = 380;
+  settle();
+  assert.ok(/moved/.test(hud.node.className), 'an open board column moves the pill off its anchor');
+  assert.equal(hud.node.style.left, 1680 - 380 - 120 - 10 + 'px', 'and parks it just left of the column');
+
+  rightWidth = 0;
+  settle();
+  assert.ok(/default/.test(hud.node.className), 'closing the board puts the pill back on its anchor');
+  assert.equal(hud.node.style.left, undefined, 'and drops the explicit position again');
+
+  harness.doc.__removeRoot(frame);
+});
 test('the floating list honours each default-position setting', () => {
   const cases = [
     { mode: 'top-right', bottom: false },

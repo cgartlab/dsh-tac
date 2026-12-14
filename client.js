@@ -1,4 +1,4 @@
-/*! dsh-tac 0.6.6 — generated from src/ by scripts/build.mjs; do not edit */
+/*! dsh-tac 0.6.7 — generated from src/ by scripts/build.mjs; do not edit */
 "use strict";
 (() => {
   // src/constants.ts
@@ -5262,6 +5262,7 @@
     const collapsedStateRef = useRef(collapsed);
     collapsedStateRef.current = collapsed;
     const autoDockRef = useRef(false);
+    const [reserveKind, setReserveKind] = useState(null);
     const sidebarSavedRef = useRef(null);
     const [present, setPresent] = useState(false);
     const publishedOrderRef = useRef("");
@@ -5495,10 +5496,12 @@
     });
     useEffect(() => {
       if (config.hud.enabled === false) return void 0;
-      let last = null;
+      let initialized = false;
+      let lastKey = null;
+      let lastKind = null;
       const frameNow = () => sidebarFrameElement();
       const sidebarColumn = () => sidebarColumnElement();
-      const readExpanded = () => {
+      const readSidebar = () => {
         if (isRightbarFullscreen()) return { expanded: false, source: "fullscreen" };
         const frame = frameNow();
         if (frame) {
@@ -5516,23 +5519,41 @@
         if (collapsedFlag === null) return null;
         return { expanded: !collapsedFlag, source: "attribute" };
       };
+      const readReserve = () => {
+        if (isRightbarFullscreen()) return { key: "board-fullscreen", kind: "boardFull", animated: false };
+        const column = rightbarColumnElement();
+        const width = column ? column.getBoundingClientRect().width : 0;
+        if (width >= 40) return { key: "board-column", kind: "board", animated: true };
+        const sidebar = readSidebar();
+        if (sidebar && sidebar.expanded) return { key: "sidebar", kind: "sidebar", animated: sidebar.source === "measured" };
+        return null;
+      };
       const sidebarRightEdge = () => {
         const column = sidebarColumn();
         const rect = column ? column.getBoundingClientRect() : null;
         if (!rect || rect.width < 60) return null;
         return rect.right;
       };
-      const dockPos = (anchor) => {
+      const reservePos = (anchor, kind) => {
         const box = hudRef.current;
         const width = box ? box.offsetWidth : 120;
         const height = box ? box.offsetHeight : 34;
-        const edge = sidebarRightEdge();
-        const fallbackX = Math.max(6, window.innerWidth - width - 12);
-        const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge + 8));
         const minTop = hudContentTop() + 4;
         const rect = box ? box.getBoundingClientRect() : null;
         const anchorY = anchor && typeof anchor.y === "number" ? anchor.y : rect ? rect.top : minTop;
         const y = Math.min(Math.max(minTop, anchorY), Math.max(minTop, window.innerHeight - height - 8));
+        if (kind === "boardFull") {
+          return { x: 12, y: Math.max(minTop, window.innerHeight - height - 12) };
+        }
+        if (kind === "board") {
+          const column = rightbarColumnElement();
+          const left = column ? column.getBoundingClientRect().left : window.innerWidth;
+          const maxX = Math.max(6, window.innerWidth - width - 12);
+          return { x: Math.min(maxX, Math.max(6, left - width - 10)), y };
+        }
+        const edge = sidebarRightEdge();
+        const fallbackX = Math.max(6, window.innerWidth - width - 12);
+        const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge + 8));
         return { x, y };
       };
       let dockTimer = 0;
@@ -5545,16 +5566,14 @@
         followTimer = 0;
       };
       const applyDockPos = () => {
+        if (dragRef.current) return;
         const saved = sidebarSavedRef.current;
-        const next = dockPos(saved && saved.pos);
+        const next = reservePos(saved && saved.pos, lastKind || "sidebar");
         posRef.current = next;
         setPos(next);
       };
-      const dock = () => {
-        if (autoDockRef.current) return;
-        autoDockRef.current = true;
-        sidebarSavedRef.current = { pos: posRef.current ? Object.assign({}, posRef.current) : null, collapsed: collapsedStateRef.current };
-        setCollapsed(true);
+      const scheduleDock = (kind) => {
+        lastKind = kind;
         clearDockTimers();
         dockTimer = window.setTimeout(() => {
           dockTimer = 0;
@@ -5564,11 +5583,23 @@
           followTimer = 0;
           if (autoDockRef.current) applyDockPos();
         }, 320);
-        logEvent("info", "hud", "dock", {});
+      };
+      const dock = (kind) => {
+        const first = !autoDockRef.current;
+        if (first) {
+          autoDockRef.current = true;
+          sidebarSavedRef.current = { pos: posRef.current ? Object.assign({}, posRef.current) : null, collapsed: collapsedStateRef.current };
+          setCollapsed(true);
+          logEvent("info", "hud", "dock", { kind });
+        }
+        setReserveKind(kind);
+        scheduleDock(kind);
       };
       const restore = () => {
         if (!autoDockRef.current) return;
         autoDockRef.current = false;
+        lastKind = null;
+        setReserveKind(null);
         clearDockTimers();
         const saved = sidebarSavedRef.current;
         sidebarSavedRef.current = null;
@@ -5583,11 +5614,10 @@
       };
       let sample = null;
       const tick = () => {
-        const state = readExpanded();
-        if (!state) return;
-        const expanded = state.expanded;
-        if (state.source === "measured" && expanded !== sample) {
-          sample = expanded;
+        const space = readReserve();
+        const key = space ? space.key : null;
+        if (space && space.animated && key !== sample) {
+          sample = key;
           window.clearTimeout(settleTimer);
           settleTimer = window.setTimeout(() => {
             settleTimer = 0;
@@ -5595,16 +5625,17 @@
           }, 160);
           return;
         }
-        sample = expanded;
+        sample = key;
         window.clearTimeout(settleTimer);
-        if (last === null) {
-          last = expanded;
-          if (expanded) dock();
+        if (!initialized) {
+          initialized = true;
+          lastKey = key;
+          if (space) dock(space.kind);
           return;
         }
-        if (expanded === last) return;
-        last = expanded;
-        if (expanded) dock();
+        if (key === lastKey) return;
+        lastKey = key;
+        if (space) dock(space.kind);
         else restore();
       };
       const onResize = () => {
@@ -5629,6 +5660,7 @@
       }
       const timer = window.setInterval(tick, 800);
       window.addEventListener("resize", onResize);
+      window.addEventListener("pbx-layout-changed", schedule);
       tick();
       return () => {
         if (observer) observer.disconnect();
@@ -5636,6 +5668,7 @@
         window.clearTimeout(settleTimer);
         clearDockTimers();
         window.removeEventListener("resize", onResize);
+        window.removeEventListener("pbx-layout-changed", schedule);
         if (raf) window.cancelAnimationFrame(raf);
       };
     }, [config.hud.enabled]);
@@ -5893,7 +5926,8 @@
     const closing = config.hud.enabled === false || rows.length === 0 && present;
     if (rows.length === 0 && !present) return null;
     const positionMode = config.hud.defaultPosition || "top-right";
-    const useSavedPosition = Boolean(pos) && (positionMode === "last" || dragging || hasDragged);
+    const boardReserved = reserveKind === "board" || reserveKind === "boardFull";
+    const useSavedPosition = Boolean(pos) && (boardReserved || positionMode === "last" || dragging || hasDragged);
     const style = Object.assign(
       {},
       useSavedPosition && pos ? { left: pos.x + "px", top: pos.y + "px" } : {},
@@ -7744,6 +7778,7 @@
         sidebarRight.openTab(BOARD_KIND);
       } catch (error) {
       }
+      announceLayout();
       if (!boardPaneShown()) {
         if (!showRightPane()) {
           try {
@@ -7802,6 +7837,7 @@
       if (!hideRightPane()) {
         collapseDock();
       }
+      announceLayout();
       later(() => {
         if (!boardPaneShown() && !strayBoardBody()) {
           clearConcealed();
@@ -7874,11 +7910,18 @@
         if (raf) window.cancelAnimationFrame(raf);
       };
     }, "project-board: remember board width");
+    const announceLayout = () => {
+      try {
+        window.dispatchEvent(new CustomEvent("pbx-layout-changed"));
+      } catch (error) {
+      }
+    };
     const toggleRightbarFullscreen = () => {
       try {
         const sidebarRight = ctx.sidebarRight;
         const target = sidebarRight && typeof sidebarRight.commandTarget === "function" ? sidebarRight.commandTarget() : void 0;
         if (target && typeof sidebarRight.toggleFullscreen === "function") sidebarRight.toggleFullscreen(target);
+        announceLayout();
       } catch (error) {
       }
     };

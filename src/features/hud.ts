@@ -8,7 +8,7 @@ import type { Translate, UseHook } from '../host';
 import { cloneJson } from '../core/json';
 import { loadJson, saveJson } from '../core/json';
 import { logEvent } from '../core/log';
-import { HOST_LAYOUT_ATTRIBUTES, centreColumnElement, isInsideCentreColumn, isRightbarFullscreen, sidebarCollapsedFlag, sidebarColumnElement, sidebarFrameElement } from '../core/dom';
+import { HOST_LAYOUT_ATTRIBUTES, centreColumnElement, isInsideCentreColumn, isRightbarFullscreen, rightbarColumnElement, sidebarCollapsedFlag, sidebarColumnElement, sidebarFrameElement } from '../core/dom';
 import { fallbackHook, type ScheduleSnapshot } from '../core/schedule';
 import { h, useLayoutEffectSafe, useEffect, useRef, useState } from '../runtime';
 import type { Settings } from '../types';
@@ -19,6 +19,9 @@ import { type SaveSettings } from '../core/header-drag';
 import { findChatScroller } from './chat-dom';
 import { relTime, sessionTitleOf, statusInfo, workspaceLabel, type Tone } from './format';
 import type { SessionListSnapshot, SessionStatusMap, WorkspaceSnapshot } from '../core/snapshot';
+
+/** What is currently claiming the screen space the floating list would occupy. */
+type ReserveKind = 'sidebar' | 'board' | 'boardFull';
 
 export function fmtElapsed(milliseconds: number): string {
   const total = Math.max(0, Math.floor(milliseconds / 1000));
@@ -176,6 +179,11 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   const collapsedStateRef = useRef(collapsed);
   collapsedStateRef.current = collapsed;
   const autoDockRef = useRef(false);
+  /* Which surface is reserving space, mirrored into render state. Only a reservation that
+     actually sits where the default anchor puts the pill may move it: the board column does,
+     the left sidebar does not (its corner is free), so the sidebar keeps the pre-0.6.7 rule of
+     "collapse in place unless the user chose a remembered position". */
+  const [reserveKind, setReserveKind] = useState<ReserveKind | null>(null);
   const sidebarSavedRef = useRef<DockSaved | null>(null);
   const [present, setPresent] = useState(false);
   const publishedOrderRef = useRef('');
@@ -426,11 +434,20 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     setCollapseDir((current) => (current === direction ? current : direction));
   });
 
-  /* When the native left sidebar opens, tuck the floating list away as a pill in the
-     bottom-right corner; when that sidebar closes again, put it back where it was. */
+  /* The floating list reserves space: it tucks away as a pill whenever another surface takes
+     over the screen — the native left sidebar opening, or the right board column (docked or
+     fullscreen). DSH 0.3 puts the board in a tabbed right dock whose toolbar sits exactly under
+     the default HUD spot, so leaving the list there covered the board's own controls. */
   useEffect(() => {
     if (config.hud.enabled === false) return undefined;
-    let last: boolean | null = null;
+    /* Last known reservation, so a re-anchor (board opens while the sidebar was already
+       reserving) keeps the remembered position instead of overwriting it with the pill's. */
+    /* `initialized` is separate from `lastKey`: "nothing reserved yet" is also a valid last
+       state (null), and folding the two together made the first branch run forever, so a board
+       opening after a quiet start was never noticed. */
+    let initialized = false;
+    let lastKey: string | null = null;
+    let lastKind: ReserveKind | null = null;
     const frameNow = (): HTMLElement | null => sidebarFrameElement();
     const sidebarColumn = (): Element | null => sidebarColumnElement();
     /* Judge by the frame's own grid template first. DSH renders the frame with an inline
@@ -440,7 +457,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
        the way the column's measured width does. The measured width stays as a fallback for a
        frame we cannot parse, and a fullscreen board still counts as "not expanded" because it
        hides the column while `sidebarCollapsed` stays false. */
-    const readExpanded = (): { expanded: boolean; source: string } | null => {
+    const readSidebar = (): { expanded: boolean; source: string } | null => {
       if (isRightbarFullscreen()) return { expanded: false, source: 'fullscreen' };
       const frame = frameNow();
       if (frame) {
@@ -458,6 +475,20 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       if (collapsedFlag === null) return null;
       return { expanded: !collapsedFlag, source: 'attribute' };
     };
+    /* What, if anything, is claiming the HUD's space right now.
+       The board wins when both are open: its column covers the pill's own anchor (top-right),
+       while an expanded left sidebar leaves that corner free. Ranking the sidebar first left the
+       pill sitting on the board's toolbar for every session, because the sidebar is expanded by
+       default. */
+    const readReserve = (): { key: string; kind: ReserveKind; animated: boolean } | null => {
+      if (isRightbarFullscreen()) return { key: 'board-fullscreen', kind: 'boardFull', animated: false };
+      const column = rightbarColumnElement();
+      const width = column ? column.getBoundingClientRect().width : 0;
+      if (width >= 40) return { key: 'board-column', kind: 'board', animated: true };
+      const sidebar = readSidebar();
+      if (sidebar && sidebar.expanded) return { key: 'sidebar', kind: 'sidebar', animated: sidebar.source === 'measured' };
+      return null;
+    };
     /* Right edge of the native session list, so the pill hugs that column instead of the window. */
     const sidebarRightEdge = (): number | null => {
       const column = sidebarColumn();
@@ -465,23 +496,35 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       if (!rect || rect.width < 60) return null;
       return rect.right;
     };
-    /* Keep the pill's original vertical spot and just slide it to the sidebar's right edge, so the
-       docked position corresponds to where it used to be instead of jumping to the corner. */
-    const dockPos = (anchor: Point | null): Point => {
+    /* Where the pill goes for each kind of reservation. The docked board's own left edge is the
+       only place that clears it; when the board is fullscreen nothing on the board is free, so
+       the pill parks in the bottom-left corner of the frame instead. */
+    const reservePos = (anchor: Point | null, kind: ReserveKind): Point => {
       const box = hudRef.current;
       const width = box ? box.offsetWidth : 120;
       const height = box ? box.offsetHeight : 34;
-      const edge = sidebarRightEdge();
-      const fallbackX = Math.max(6, window.innerWidth - width - 12);
-      const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge + 8));
       const minTop = hudContentTop() + 4;
       const rect = box ? box.getBoundingClientRect() : null;
       const anchorY = anchor && typeof anchor.y === 'number' ? anchor.y : rect ? rect.top : minTop;
       const y = Math.min(Math.max(minTop, anchorY), Math.max(minTop, window.innerHeight - height - 8));
-      return { x: x, y: y };
+      if (kind === 'boardFull') {
+        return { x: 12, y: Math.max(minTop, window.innerHeight - height - 12) };
+      }
+      if (kind === 'board') {
+        const column = rightbarColumnElement();
+        const left = column ? column.getBoundingClientRect().left : window.innerWidth;
+        const maxX = Math.max(6, window.innerWidth - width - 12);
+        return { x: Math.min(maxX, Math.max(6, left - width - 10)), y };
+      }
+      /* Keep the pill's original vertical spot and just slide it to the sidebar's right edge, so
+         the docked position corresponds to where it used to be instead of jumping to the corner. */
+      const edge = sidebarRightEdge();
+      const fallbackX = Math.max(6, window.innerWidth - width - 12);
+      const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge + 8));
+      return { x, y };
     };
     /* Timers owned by the dock/restore dance. A pending reposition must never run after the
-       sidebar closed again, or the pill lands at the old docked spot while nothing is there. */
+       reservation cleared, or the pill lands at the old docked spot while nothing is there. */
     let dockTimer = 0;
     let followTimer = 0;
     let settleTimer = 0;
@@ -492,32 +535,46 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       followTimer = 0;
     };
     const applyDockPos = (): void => {
+      /* A drag in progress owns the position; the next reservation change re-anchors. */
+      if (dragRef.current) return;
       const saved = sidebarSavedRef.current;
-      const next = dockPos(saved && saved.pos);
+      const next = reservePos(saved && saved.pos, lastKind || 'sidebar');
       posRef.current = next;
       setPos(next);
     };
-    const dock = (): void => {
-      if (autoDockRef.current) return;
-      autoDockRef.current = true;
-      sidebarSavedRef.current = { pos: posRef.current ? Object.assign({}, posRef.current) : null, collapsed: collapsedStateRef.current };
-      setCollapsed(true);
+    const scheduleDock = (kind: ReserveKind): void => {
+      lastKind = kind;
       clearDockTimers();
       dockTimer = window.setTimeout(() => {
         dockTimer = 0;
         applyDockPos();
       }, 80);
-      /* The column animates to its new width, so measure twice: once as the list collapses and
+      /* The columns animate to their new width, so measure twice: once as the list collapses and
          once after the transition, otherwise the pill stops halfway across the screen. */
       followTimer = window.setTimeout(() => {
         followTimer = 0;
         if (autoDockRef.current) applyDockPos();
       }, 320);
-      logEvent('info', 'hud', 'dock', {});
+    };
+    const dock = (kind: ReserveKind): void => {
+      const first = !autoDockRef.current;
+      if (first) {
+        autoDockRef.current = true;
+        sidebarSavedRef.current = { pos: posRef.current ? Object.assign({}, posRef.current) : null, collapsed: collapsedStateRef.current };
+        setCollapsed(true);
+        logEvent('info', 'hud', 'dock', { kind });
+      }
+      /* Publish on every re-anchor: moving from the sidebar's reservation to the board's changes
+         which corner the pill may leave, and skipping this left the pill painted at the default
+         anchor while the board occupied it. */
+      setReserveKind(kind);
+      scheduleDock(kind);
     };
     const restore = (): void => {
       if (!autoDockRef.current) return;
       autoDockRef.current = false;
+      lastKind = null;
+      setReserveKind(null);
       clearDockTimers();
       const saved = sidebarSavedRef.current;
       sidebarSavedRef.current = null;
@@ -532,14 +589,13 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     };
     /* The grid template and the collapsed attribute are authoritative, so act on them at once.
        A measured column width is the animated one, so require the same reading twice before
-       believing it: a dock/restore must never fire halfway through the sidebar transition. */
-    let sample: boolean | null = null;
+       believing it: a dock/restore must never fire halfway through a transition. */
+    let sample: string | null = null;
     const tick = (): void => {
-      const state = readExpanded();
-      if (!state) return;
-      const expanded = state.expanded;
-      if (state.source === 'measured' && expanded !== sample) {
-        sample = expanded;
+      const space = readReserve();
+      const key = space ? space.key : null;
+      if (space && space.animated && key !== sample) {
+        sample = key;
         window.clearTimeout(settleTimer);
         settleTimer = window.setTimeout(() => {
           settleTimer = 0;
@@ -547,16 +603,17 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
         }, 160);
         return;
       }
-      sample = expanded;
+      sample = key;
       window.clearTimeout(settleTimer);
-      if (last === null) {
-        last = expanded;
-        if (expanded) dock();
+      if (!initialized) {
+        initialized = true;
+        lastKey = key;
+        if (space) dock(space.kind);
         return;
       }
-      if (expanded === last) return;
-      last = expanded;
-      if (expanded) dock();
+      if (key === lastKey) return;
+      lastKey = key;
+      if (space) dock(space.kind);
       else restore();
     };
     const onResize = (): void => {
@@ -581,6 +638,9 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     }
     const timer = window.setInterval(tick, 800);
     window.addEventListener('resize', onResize);
+    /* The plugin's own open/close paths announce themselves so the pill does not wait for the
+       next 800 ms sample; a host-driven change still lands through the interval. */
+    window.addEventListener('pbx-layout-changed', schedule);
     tick();
     return () => {
       if (observer) observer.disconnect();
@@ -588,6 +648,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       window.clearTimeout(settleTimer);
       clearDockTimers();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('pbx-layout-changed', schedule);
       if (raf) window.cancelAnimationFrame(raf);
     };
   }, [config.hud.enabled]);
@@ -882,7 +943,10 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   if (rows.length === 0 && !present) return null;
 
   const positionMode = config.hud.defaultPosition || 'top-right';
-  const useSavedPosition = Boolean(pos) && (positionMode === 'last' || dragging || hasDragged);
+  /* The board column occupies the pill's default corner, so that reservation moves it even when
+     the user never dragged it; the sidebar keeps collapsing in place. */
+  const boardReserved = reserveKind === 'board' || reserveKind === 'boardFull';
+  const useSavedPosition = Boolean(pos) && (boardReserved || positionMode === 'last' || dragging || hasDragged);
   const style = Object.assign(
     {},
     useSavedPosition && pos ? { left: pos.x + 'px', top: pos.y + 'px' } : {},
