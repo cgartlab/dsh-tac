@@ -4,10 +4,14 @@ name: label
 # No labels are created by this workflow and none are removed (sync-labels: false),
 # so it only ever adds labels that already exist in the repository.
 
+# pull_request (not pull_request_target): this repository only takes pull requests from its own
+# branches, so the read-only token a target event would guard against is not a risk here, and the
+# target variant stopped starting entirely on 2026-12-13 (three runs, zero jobs, no annotation) with
+# the file and the repository settings unchanged since the last success on 2026-11-16.
 on:
   issues:
     types: [opened, edited, reopened]
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -17,7 +21,7 @@ permissions:
 
 jobs:
   pr-paths:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@v5
