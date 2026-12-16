@@ -300,18 +300,30 @@ the conversation area) and plays a WebAudio chime; otherwise it uses the system
 | `sidebar` | `toggle` | which layout API answered (`layout.toggleSidebar` and friends) |
 | `sidebar` | `applied` / `no-change` | the frame's grid track and collapsed flag moved, or did not |
 | `sidebar` | `leave-fullscreen` | a fullscreen right panel was dismissed first, so the sidebar is visible |
-| `hud` | `dock` / `restore` | the floating list tucked into a pill, or came back |
+| `hud` | `dock` / `restore` | the floating list reserved space for the sidebar (`kind:"sidebar"`) or the board column (`kind:"board"` / `"boardFull"`), or came back |
 
 The frame itself is the source of truth for "is the sidebar open": DSH renders it with an
 inline `grid-template-columns` whose first track is the sidebar column (0 closed, ~52 rail,
 280 expanded) and a `data-sidebar-collapsed` attribute. Those describe the target state and
 change on the same frame as the key press, unlike the column's animated width.
 
-Docking keeps the pill's own vertical spot and slides it to the sidebar column's right edge
-(`edge + 8`), and remembers the spot to restore it. That reposition only applies to a list the
-user has moved: a list still at its configured default anchor (`top-right` / `bottom-right`)
-keeps its CSS anchor and is merely collapsed, because sliding a default-anchored pill across
-the screen and back would be pure noise. `readExpanded()` prefers the frame's target grid
-template, so tests must put a value (not the whole `grid-template-columns: …` declaration) in
+The HUD treats the screen as shared space: `readReserve()` answers what is claiming the area
+the pill would occupy, and docking keeps the pill's own vertical spot, slides it to the
+reservation's edge, and remembers the spot to restore. **The board column outranks the left
+sidebar** — an expanded sidebar leaves the pill's default corner free, while a docked board
+column sits exactly on it, and the sidebar is expanded by default, so ranking the sidebar first
+left the pill on top of the board's toolbar in every session. `kind` picks the anchor:
+`sidebar` → the sidebar column's right edge (`edge + 8`); `board` → just left of the board
+column (`column.left - width - 10`); `boardFull` → bottom-left of the frame, because a
+fullscreen board covers everything.
+
+A `sidebar` reservation only repositions a list the user has moved: a list still at its
+configured default anchor (`top-right` / `bottom-right`) keeps its CSS anchor and is merely
+collapsed, because sliding a default-anchored pill across the screen and back would be pure
+noise. A `board` reservation is allowed to move a default-anchored pill — that corner is the
+one the board took — so `useSavedPosition` also keys off the reservation. The board's own
+open/close paths dispatch `pbx-layout-changed` so the pill re-anchors at once instead of waiting
+for the 800 ms sample. `readExpanded()` prefers the frame's target grid template, so tests must
+put a value (not the whole `grid-template-columns: …` declaration) in
 `element.style.gridTemplateColumns` or they exercise the measured-width fallback instead.
 

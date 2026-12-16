@@ -28,15 +28,19 @@ PR 模板里的「验证」清单对应 `AGENTS.md` 的四项自检与 CI 的
   命中 → `bug` / `enhancement` / `documentation` / `question`。无命中时不动标签。
 
 触发事件：`issues: [opened, edited, reopened]`、
-`pull_request_target: [opened, edited, synchronize, reopened]`。
+`pull_request: [opened, edited, synchronize, reopened]`。
 
 ### 约束
 
 - **只使用仓库里已存在的标签**（`gh label list` 可查）。workflow 不创建标签，
   因此权限只需 `issues: write` / `pull-requests: write` / `contents: read`。
   需要更细的 `area:*` 标签时，先由人创建标签，再改 `labeler.yml`，别让 CI 隐式创建。
-- `pull_request_target` 只在 base 仓库上下文运行；`actions/labeler` 通过 API 读 diff，
-  **不 checkout、不执行 PR 里的代码**，因此不会对 fork PR 暴露写权限给不可信代码。
+- 用的是 `pull_request` 而不是 `pull_request_target`：本仓库只接受同仓分支的 PR，两种事件
+  拿到的写权限一样，而 `pull_request_target` 在 2026-12-13 起持续 `startup_failure`（零 job、
+  无 annotation；同一提交换成 `pull_request` 立刻成功，见 PR #15）。代价是 fork 提交的 PR 拿
+  到只读 token，标签会被静默跳过——当前没有 fork PR，可以接受。
+- 之所以不需要 `pull_request_target` 那套"不 checkout 不可信代码"的隔离：`actions/labeler`
+  只通过 API 读 diff，本来就不 checkout、不执行 PR 里的代码。
 - issue 关键字正则里英文词用 `\b` 包边界、中文词单独一条正则 —— 中文不是 `\w`，
   用 `\b` 包中文会永不命中。
 - `actions/github-script` 把 `script:` 包在 async 上下文执行，顶层 `await` / `return`
