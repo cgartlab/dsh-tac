@@ -64,7 +64,7 @@ CI（`.github/workflows/check.yml`）除此之外还会 `npm ci` 后重建并 `g
 
 **本地兜底**：只有 OIDC 不可用时才用 `npm run release`（先 `npm login --auth-type=web`；脚本会 `npm whoami` 自检，401 时去重新登录而不是重试 publish）。npm 自 2025-11 起只支持 granular token（最长 90 天），2027-01 起 2FA-bypass token 不能再直接发布，所以这不是长期方案。
 
-`npm run version:report` 一次列出所有版本面（`package.json` / 锁文件 / 两个产物 banner / CHANGELOG 标题 / git tag / npm latest / GitHub release notes 与 CHANGELOG 小节是否逐行一致 / 市场目录）并标出不一致。**市场目录（`dsh-plugin-catalog`）每天约 04:50 UTC 重建一次**，所以发布后市场页的版本会滞后到次日重建，这是正常现象，不是漏发；报告会把它标成 `lags` 并注明。`--offline` 可跳过联网检查。本机还可以加 `--gui=http://127.0.0.1:<端口>`（桌面端市场更新 API 免认证）核对**运行中的应用**装的是哪个版本：`npm run version:report -- --gui=http://127.0.0.1:59752`。
+`npm run version:report` 一次列出所有版本面（`package.json` / 锁文件 / 两个产物 banner / CHANGELOG 标题 / git tag / npm latest / GitHub release notes 与 CHANGELOG 小节是否逐行一致 / 市场目录）并标出不一致。**市场目录（`dsh-plugin-catalog`）每天约 04:50 UTC 重建一次**，所以发布后市场页的版本会滞后到次日重建，这是正常现象，不是漏发；报告会把它标成 `lags` 并注明。`--offline` 可跳过联网检查。本机还可以加 `--gui=http://127.0.0.1:<端口>` 试着问运行中的应用装的是哪个版本：`npm run version:report -- --gui=http://127.0.0.1:59752`。注意 **DSH 0.3.0 起桌面端整条 HTTP 路由都要启动令牌**，不带令牌会得到 401（报告里那行标成 `needs the launch token` 并跳过），所以 0.3 上核对运行版本要看磁盘与日志：`dsh plugin --profile desktop list` 读安装版本、`cmp client.js ~/.dsh/profiles/desktop/node_modules/dsh-tac/client.js` 比字节、再读插件日志（`plugin ready` 的时间戳）。
 
 ## 调试运行中的插件（本机）
 

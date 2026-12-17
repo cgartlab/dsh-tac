@@ -190,9 +190,12 @@ const changelog = changelogRaw;
       row('GitHub release notes', 'unavailable', 'skipped', 'gh CLI is not available or not authenticated');
     }
   }
-  /* The desktop app serves the market's update API without authentication, so `--gui=<url>`
-     lets the report also confirm what the RUNNING app has installed. Without the flag the row is
-     absent: this is a live check, not something CI or an offline release run can do. */
+  /* `--gui=<url>` asks the running app's market update API what it has installed. Up to DSH
+     0.2.x that route answered without credentials; 0.3.0-rc.1 gates the whole GUI HTTP surface
+     behind the launch token, so an unauthenticated probe now gets 401 and the row is skipped —
+     check `dsh plugin --profile desktop list` (version on disk) and compare the bundle bytes
+     instead. Without the flag the row is absent: this is a live check, not something CI or an
+     offline release run can do. */
   if (guiUrl && !offline) {
     try {
       const url = guiUrl.replace(/\/$/, '') + '/dsh-market/api/v1/updates?name=' + PACKAGE;
@@ -208,7 +211,15 @@ const changelog = changelogRaw;
         if (!ok) problems.push('the running app has ' + installed + ' installed but the checkout is ' + version);
       }
     } catch (error) {
-      row('running app (market API)', 'unreachable', 'skipped', error.message);
+      const gated = /HTTP 401/.test(String(error.message));
+      row(
+        'running app (market API)',
+        gated ? 'needs the launch token' : 'unreachable',
+        'skipped',
+        gated
+          ? 'the desktop app answers 401 to unauthenticated probes on DSH 0.3; check `dsh plugin --profile desktop list` + compare client.js bytes instead'
+          : error.message
+      );
     }
   }
   const width = rows.reduce((max, item) => Math.max(max, item.surface.length), 0);
