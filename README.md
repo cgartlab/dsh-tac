@@ -118,15 +118,16 @@ scroll-to-bottom, session cycle) stand down so typing is never interrupted.
   `dsh-client-ui-sidebar`, `dsh-client-ui-workspace`, and `dsh-client-ui-session`.
 - Node.js 18+ only for repository checks; the plugin itself is loaded by the harness.
 
-**Verified against**: DSH `0.3.0-rc.1` (desktop app on macOS, and the web UI). 0.6.6 adapts to
+**Verified against**: DSH `0.3.0-rc.4` (desktop app on macOS, and the web UI). 0.6.6 adapts to
 0.3's tabbed right dock — the "is the column open" flag moved to the frame's
 `data-rightbar-collapsed`, and hiding the concealed board body on close is now ordinary
 bookkeeping rather than a warning — and 0.6.7 makes the floating list yield to an open board.
-Older shapes are still read through the fallback paths: the frame-level right sidebar
-(`layout.openRightbar` / `closeRightbar`) and `target.sessionId` schedule records from 0.2.x
-keep working, so 0.2.2-rc.3 hosts are unaffected. DSH is in developer preview; the plugin only
-uses public client services, but an upstream breaking change may still need a follow-up release
-— please include your DSH version in issues.
+The dock, the board at all three sizes, the floating list's yield and the command palette were
+re-checked on 0.3.0-rc.4 with no console errors. Older shapes are still read through the
+fallback paths: the frame-level right sidebar (`layout.openRightbar` / `closeRightbar`) and
+`target.sessionId` schedule records from 0.2.x keep working, so 0.2.2-rc.3 hosts are unaffected.
+DSH is in developer preview; the plugin only uses public client services, but an upstream
+breaking change may still need a follow-up release — please include your DSH version in issues.
 
 ## Install
 
@@ -338,7 +339,7 @@ Everything a marketplace submission asks for, and where each field lives in this
 | One-line value | A keyboard-first project board, floating session HUD and command palette for DeepSeek Harness — see every session and project at a glance. |
 | Category | DSH client plugin · productivity / project management (GitHub topic `dsh-plugin`; `package.json` `keywords`). |
 | Install command | `dsh plugin --profile <profile> add dsh-tac`, or the in-app **"+ Add plugin"** flow. Full steps in **Install** above. |
-| Compatibility | Verified against DSH `0.3.0-rc.1` (desktop on macOS, and the web UI), with 0.2.x still served by the fallback paths; Node 18+ is only needed for repository checks. See **Requirements**. |
+| Compatibility | Verified against DSH `0.3.0-rc.4` (desktop on macOS, and the web UI), with 0.2.x still served by the fallback paths; Node 18+ is only needed for repository checks. See **Requirements**. |
 | License | `CC-BY-NC-SA-4.0` — `package.json` `license`, the badge at the top, and **License** below. |
 | Screenshots | `docs/screenshots/board.png`, `hud.png`, `palette.png` — all embedded near the top of this README; capture and freshness rules live in [docs/screenshots.md](docs/screenshots.md) and are enforced by `npm run check`. |
 | Permissions & data | See **Permissions & data** above: session list/status only, optional GitHub API and system notifications, no conversation content and no upload. |
