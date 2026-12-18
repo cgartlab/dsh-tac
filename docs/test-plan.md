@@ -135,7 +135,8 @@
 | 回归测试 | B、C、D、E、F、H、J | `npm test`（125 条）：状态机、快捷键矩阵、设置迁移与禁用、GitHub 数据源、边界、双入口一致性 |
 | 代码清点 | A、G | 逐个核对 `ctx.effect` 的 disposer、监听器/定时器/observer 的清理、日志上限（`slice(-max)` + 存储 `slice(-120)` + 800ms 节流） |
 | 静态审查 | D、I | 无硬编码文案/颜色、aria 属性、reduced-motion、字号圆角一致性 |
-| 人工实测 | B、交互 | 截图验证面板开关、命令面板、看板渲染、HUD |
+| 真机冒烟（`npm run live-check`） | B、交互、I 的骨架 | 用 headless Chromium 打开**临时实例**（不碰桌面 profile），量真实矩形并读插件日志：挂载与 capsule 提示、看板 380 / 840 / 全屏开合、HUD 让位与复位、命令面板、控制台 0 error、`panelFlag` 与 `close-concealed` 字段；共 15 条断言，宿主每次升级后重跑 |
+| 人工实测 | B、交互 | 截图验证面板开关、命令面板、看板渲染、HUD（`live-check` 覆盖不到的设置页与深浅主题仍在这里） |
 
 ### 已知缺口（需要人工做，Agent 做不了）
 
