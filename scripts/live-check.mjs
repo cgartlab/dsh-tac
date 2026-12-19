@@ -19,7 +19,9 @@
  *   --chrome=<path>    headless Chromium binary; defaults to $CHROME_PATH or the newest
  *                      playwright `chromium_headless_shell-*` in the usual caches
  *   --timeout=<ms>     how long to wait for the plugin to mount (default 25000)
- *   --keep             leave the browser and the screenshot in /tmp for inspection
+ *   --keep             keep the headless browser's temporary profile directory (for DevTools
+ *                      or a failed run); the board screenshot is always written to
+ *                      <tmpdir>/dsh-live-check-board.png and its path is printed at the end
  *   --verbose          print the plugin's log tail and the raw measurements
  *
  * Environment: Node >= 22 (global fetch + WebSocket); no npm dependencies. Needs the host to be
@@ -84,6 +86,7 @@ const freePort = () => new Promise((resolve, reject) => {
   })
 })
 
+let screenshotPath = ''
 const checks = []
 const check = (name, pass, detail) => {
   checks.push({ name, pass: Boolean(pass), detail: detail === undefined ? '' : String(detail) })
@@ -219,13 +222,15 @@ try {
   const full = await snapshot()
   check('Alt+V presents the board fullscreen', full.fullscreen, 'fullscreen marker ' + (full.fullscreen ? 'present' : 'missing'))
   check('a fullscreen board parks the pill out of the way', full.hud && /moved/.test(full.hud.className) && full.hud.rect.x <= 40, full.hud ? full.hud.className + ' x=' + full.hud.rect.x + ' y=' + full.hud.rect.y : 'no hud')
-  if (!keep) {
-    try {
-      const shot = await send('Page.captureScreenshot', { format: 'png' })
-      const { writeFileSync } = await import('node:fs')
-      writeFileSync(join(tmpdir(), 'dsh-live-check-board.png'), Buffer.from(shot.data, 'base64'))
-    } catch (error) { /* screenshots are a convenience */ }
-  }
+  /* Always leave the fullscreen frame behind: it is the one artifact that shows whether the
+     board actually painted, and gating it on --keep meant the flag described as "keep the
+     screenshot" was the one run that did not write one. */
+  try {
+    const shot = await send('Page.captureScreenshot', { format: 'png' })
+    const { writeFileSync } = await import('node:fs')
+    screenshotPath = join(tmpdir(), 'dsh-live-check-board.png')
+    writeFileSync(screenshotPath, Buffer.from(shot.data, 'base64'))
+  } catch (error) { /* screenshots are a convenience */ }
   await pressOption('KeyV', 'v', 86)
   await sleep(2400)
 
@@ -271,5 +276,6 @@ try {
 }
 
 const failed = checks.filter((item) => !item.pass)
+if (screenshotPath) console.log('screenshot: ' + screenshotPath)
 console.log('\n' + (failed.length ? 'FAILED: ' + failed.length + ' of ' + checks.length + ' checks' : 'all ' + checks.length + ' live checks passed'))
 process.exit(failed.length ? 1 : 0)
