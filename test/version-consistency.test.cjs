@@ -184,3 +184,47 @@ test('check-bundle rejects a changelog whose sections are out of order', () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('the declared DSH compatibility range is bounded and quoted everywhere', () => {
+  const pkg = readJson('package.json');
+  const range = pkg.engines && pkg.engines.dsh;
+  assert.ok(typeof range === 'string' && range.trim() !== '', 'package.json declares engines.dsh');
+  assert.match(range, /^>=[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)? <[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/, 'the range has both bounds');
+  for (const file of ['README.md', 'README.zh.md']) {
+    assert.ok(fs.readFileSync(path.join(root, file), 'utf8').includes(range), file + ' states the exact range');
+  }
+  const lock = readJson('package-lock.json');
+  assert.equal(lock.packages[''].engines.dsh, range, 'the lockfile root mirrors the range');
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tac-engines-'));
+  try {
+    for (const file of [
+      'package.json',
+      'package-lock.json',
+      'client.js',
+      'index.js',
+      'cordis.patch.yml',
+      'LICENSE',
+      'README.md',
+      'README.zh.md',
+      'CHANGELOG.md',
+      'icon.svg',
+      'src/constants.ts',
+      'locale/zh.json',
+      'locale/en.json',
+      'scripts/check-bundle.cjs'
+    ]) copyInto(tmp, file);
+
+    const clean = runScript(tmp, 'check-bundle.cjs');
+    assert.equal(clean.status, 0, 'the shipped range passes: ' + clean.stderr);
+
+    // A README that still quotes an older range must not silently drift from the manifest.
+    const zh = path.join(tmp, 'README.zh.md');
+    fs.writeFileSync(zh, fs.readFileSync(zh, 'utf8').split(range).join('>=0.2.2-rc.1 <0.4.0-0'));
+    const drifted = runScript(tmp, 'check-bundle.cjs');
+    assert.equal(drifted.status, 1, 'a README quoting a different range fails the bundle checks');
+    assert.match(drifted.stderr, /README\.zh\.md: does not state the declared DSH range/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

@@ -79,6 +79,31 @@ if (!checkFile('cordis.patch.yml')) fail('missing cordis.patch.yml');
 if (!checkFile('LICENSE')) fail('missing LICENSE');
 for (const readme of ['README.md', 'README.zh.md']) checkFile(readme);
 
+/* The DSH compatibility range is declared in package.json (engines.dsh) and enforced by the
+   harness at install/activation: an unsupported host gets `incompatible-version` with the
+   required range instead of loading a plugin that is known not to match. Keep the manifest,
+   the lockfile root and both READMEs quoting the exact same bounded range. */
+if (pkg) {
+  const range = pkg.engines && pkg.engines.dsh;
+  const bounded = /^>=[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)? <[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/;
+  if (typeof range !== 'string' || !bounded.test(range)) {
+    fail('package.json: engines.dsh must be a bounded SemVer range, e.g. ">=0.2.2-rc.3 <0.4.0-0"');
+  } else {
+    for (const readme of ['README.md', 'README.zh.md']) {
+      if (checkFile(readme) && !fs.readFileSync(path.join(root, readme), 'utf8').includes(range)) {
+        fail(readme + ': does not state the declared DSH range "' + range + '"');
+      }
+    }
+    if (fs.existsSync(path.join(root, 'package-lock.json'))) {
+      const lock = checkJson('package-lock.json');
+      const locked = lock && lock.packages && lock.packages[''] && lock.packages[''].engines && lock.packages[''].engines.dsh;
+      if (locked !== range) {
+        fail('package-lock.json: engines.dsh "' + String(locked) + '" does not match package.json "' + range + '" — run npm install --package-lock-only --ignore-scripts');
+      }
+    }
+  }
+}
+
 /* The changelog's newest heading has to describe the version that will ship. `[未发布]` is the
    repository's intended batch-then-release flow, so it counts as valid while changes accumulate;
    once a version heading is added it must match package.json or the release notes describe some

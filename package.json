@@ -4,6 +4,9 @@
   "description": "DeepSeek Harness plugin: project/session task board, floating session HUD, keyboard-first navigation, and task notifications.",
   "license": "CC-BY-NC-SA-4.0",
   "author": "CGArtLab",
+  "engines": {
+    "dsh": ">=0.2.2-rc.3 <0.4.0-0"
+  },
   "keywords": [
     "dsh",
     "dsh-tac",

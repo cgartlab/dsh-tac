@@ -114,6 +114,10 @@ scroll-to-bottom, session cycle) stand down so typing is never interrupted.
 
 ## Requirements
 
+- **Supported DSH range: `>=0.2.2-rc.3 <0.4.0-0`** (prereleases included, declared in `package.json`
+  as `engines.dsh`). DSH checks it on install and refuses hosts below `0.2.2-rc.3` or at
+  `0.4.0` and above with `incompatible-version` and the required range, instead of loading a
+  plugin known not to match.
 - A DeepSeek Harness build with client plugin support and the client packages
   `dsh-client-ui-sidebar`, `dsh-client-ui-workspace`, and `dsh-client-ui-session`.
 - Node.js 18+ only for repository checks; the plugin itself is loaded by the harness.
@@ -339,7 +343,7 @@ Everything a marketplace submission asks for, and where each field lives in this
 | One-line value | A keyboard-first project board, floating session HUD and command palette for DeepSeek Harness — see every session and project at a glance. |
 | Category | DSH client plugin · productivity / project management (GitHub topic `dsh-plugin`; `package.json` `keywords`). |
 | Install command | `dsh plugin --profile <profile> add dsh-tac`, or the in-app **"+ Add plugin"** flow. Full steps in **Install** above. |
-| Compatibility | Verified against DSH `0.3.0-rc.4` (desktop on macOS, and the web UI), with 0.2.x still served by the fallback paths; Node 18+ is only needed for repository checks. See **Requirements**. |
+| Compatibility | Supported DSH range `>=0.2.2-rc.3 <0.4.0-0` (`engines.dsh`); verified on `0.3.0-rc.4` (desktop on macOS, and the web UI), with 0.2.x served by fallback paths. Node 18+ is only needed for repository checks. See **Requirements**. |
 | License | `CC-BY-NC-SA-4.0` — `package.json` `license`, the badge at the top, and **License** below. |
 | Screenshots | `docs/screenshots/board.png`, `hud.png`, `palette.png` — all embedded near the top of this README; capture and freshness rules live in [docs/screenshots.md](docs/screenshots.md) and are enforced by `npm run check`. |
 | Permissions & data | See **Permissions & data** above: session list/status only, optional GitHub API and system notifications, no conversation content and no upload. |

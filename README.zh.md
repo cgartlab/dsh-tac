@@ -91,6 +91,9 @@
 
 ## 环境要求
 
+- **DSH 适配范围：`>=0.2.2-rc.3 <0.4.0-0`**（含预发布版本，已在 `package.json` 的 `engines.dsh` 声明）。
+  低于 `0.2.2-rc.3` 或 `0.4.0` 及以上的宿主，安装时会被 DSH 以 `incompatible-version` 拦下并提示所需范围，
+  不会装上一个明知不兼容的插件。
 - 支持客户端插件的 DeepSeek Harness 构建，并带有 `dsh-client-ui-sidebar`、
   `dsh-client-ui-workspace`、`dsh-client-ui-session` 客户端包。
 - Node.js 18+ 仅用于仓库检查；插件本身由 Harness 加载。
@@ -292,7 +295,7 @@ npm test               # bundle 加载测试 + 快捷键回归
 | 一行价值 | 给 DeepSeek Harness 加上键盘优先的项目看板、悬浮会话列表与命令面板，一眼看全所有会话与项目。 |
 | 分类 | DSH 客户端插件 · 效率 / 项目管理（GitHub topic `dsh-plugin`，`package.json` 的 `keywords`）。 |
 | 安装命令 | `dsh plugin --profile <profile> add dsh-tac`，或在 DSH 界面点「+ 添加插件」；完整步骤见上方**「安装」**。 |
-| 兼容性 | 已在 DSH `0.3.0-rc.4` 验证（macOS 桌面版与 Web UI），0.2.x 仍由回落路径支持；Node 18+ 仅用于仓库自检，见**「环境要求」**。 |
+| 兼容性 | DSH 适配范围 `>=0.2.2-rc.3 <0.4.0-0`（`engines.dsh`）；已在 `0.3.0-rc.4` 验证（macOS 桌面版与 Web UI），0.2.x 走回落路径；Node 18+ 仅用于仓库自检，见**「环境要求」**。 |
 | 许可证 | `CC-BY-NC-SA-4.0` —— `package.json` 的 `license`、页首徽章与下方**「协议」**。 |
 | 截图 | `docs/screenshots/board.png`、`hud.png`、`palette.png`，三张都已嵌在本页上方；抓图要求与新鲜度规则见 [docs/screenshots.md](docs/screenshots.md)，由 `npm run check` 校验。 |
 | 权限与数据 | 见上方**「权限与数据」**：只读会话列表与状态，可选 GitHub API 与系统通知，不读会话内容、不上传。 |
