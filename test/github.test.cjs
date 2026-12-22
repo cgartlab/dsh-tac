@@ -38,7 +38,16 @@ function stubFetch(routes) {
       ok: status >= 200 && status < 300,
       status,
       json: async () => route.body,
-      headers: { get: (name) => (name.toLowerCase() === 'link' ? route.link || null : null) }
+      headers: {
+        get: (name) => {
+          const key = name.toLowerCase();
+          if (key === 'link') return route.link || null;
+          /* A route may pin the quota header to say "403 despite quota left", which is how GitHub
+             reports a permission denial rather than an exhausted rate limit. */
+          if (key === 'x-ratelimit-remaining' && route.remaining !== undefined) return route.remaining;
+          return null;
+        }
+      }
     };
   };
   impl.calls = calls;
@@ -117,6 +126,29 @@ test('HTTP failures map to messages the row can explain', async () => {
     assert.equal(stats.status, 'error', status + ' is an error');
     assert.equal(stats.error, expected, status + ' maps to ' + expected);
   }
+});
+
+test('a 403 with quota left is a permission denial, not a rate limit', async () => {
+  /* GitHub answers 403 both for an exhausted rate limit and for a token that may not read the
+     repo. Telling the user "retry later" in the second case sends them to wait for nothing. */
+  const fetchImpl = stubFetch({
+    '/pulls?state=open&per_page=1': { body: [] },
+    '/releases/latest': { body: {} },
+    'api.github.com/repos/o/r': { status: 403, body: {}, remaining: '4999' }
+  });
+  const stats = await fetchRepoStats('o', 'r', 'ghp_x', fetchImpl);
+  assert.equal(stats.status, 'error');
+  assert.equal(stats.error, 'forbidden', 'quota is left, so the 403 is a scope problem');
+});
+
+test('a 403 with no quota left is still reported as a rate limit', async () => {
+  const fetchImpl = stubFetch({
+    '/pulls?state=open&per_page=1': { body: [] },
+    '/releases/latest': { body: {} },
+    'api.github.com/repos/o/r': { status: 403, body: {}, remaining: '0' }
+  });
+  const stats = await fetchRepoStats('o', 'r', undefined, fetchImpl);
+  assert.equal(stats.error, 'rate-limited', 'an exhausted quota keeps the wait-and-retry advice');
 });
 
 test('an aborted request reads as a timeout, not a raw DOMException name', async () => {

@@ -489,6 +489,9 @@
         try {
           listener();
         } catch (error) {
+          logEvent("warn", "store", "listener threw", {
+            message: String(error && error.message || error).slice(0, 200)
+          });
         }
       }
     };
@@ -1991,6 +1994,7 @@
     "col.errRepoNotFound": "GitHub repo not found, or private without a valid token",
     "col.errTokenInvalid": "GitHub token is invalid or expired",
     "col.errRateLimited": "GitHub API rate limit reached — retry later or configure a token",
+    "col.errForbidden": "GitHub denied access — the token may lack permission for this repo",
     "col.errTimeout": "GitHub request timed out — check the network and retry",
     "col.errGeneric": "Failed to fetch GitHub data ({code})",
     "col.localBehind": "Local {local}, behind latest {latest}",
@@ -2291,6 +2295,7 @@
     "col.errRepoNotFound": "GitHub 仓库不存在，或为私有且未提供有效 token",
     "col.errTokenInvalid": "GitHub token 无效或已过期",
     "col.errRateLimited": "触发 GitHub API 速率限制，请稍后重试或配置 token",
+    "col.errForbidden": "GitHub 拒绝了访问：该 token 可能缺少访问这个仓库的权限",
     "col.errTimeout": "GitHub 请求超时，请检查网络后重试",
     "col.errGeneric": "获取 GitHub 数据失败（{code}）",
     "col.localBehind": "本地 {local}，落后于最新 {latest}",
@@ -2874,11 +2879,15 @@
     const match = /page=(\d+)>;\s*rel="last"/.exec(link);
     return match ? Number(match[1]) || 0 : 0;
   }
-  function errorFor(status) {
+  function errorFor(status, res) {
     let message = `HTTP ${status}`;
     if (status === 404) message = "repo-not-found";
     else if (status === 401) message = "token-invalid";
-    else if (status === 403 || status === 429) message = "rate-limited";
+    else if (status === 429) message = "rate-limited";
+    else if (status === 403) {
+      const remaining = res && res.headers ? res.headers.get("x-ratelimit-remaining") : null;
+      message = remaining !== null && Number(remaining) > 0 ? "forbidden" : "rate-limited";
+    }
     return { status: "error", error: message };
   }
   function normalizeVersion(tag) {
@@ -2901,12 +2910,12 @@
       if (!repoRes.ok) {
         pullsRes.json().catch(() => void 0);
         releaseRes.json().catch(() => void 0);
-        return errorFor(repoRes.status);
+        return errorFor(repoRes.status, repoRes);
       }
       if (!pullsRes.ok) {
         repoRes.json().catch(() => void 0);
         releaseRes.json().catch(() => void 0);
-        return errorFor(pullsRes.status);
+        return errorFor(pullsRes.status, pullsRes);
       }
       const repoData = await repoRes.json();
       let prs = 0;
@@ -3540,6 +3549,7 @@
       if (code === "repo-not-found") return t("col.errRepoNotFound");
       if (code === "token-invalid") return t("col.errTokenInvalid");
       if (code === "rate-limited") return t("col.errRateLimited");
+      if (code === "forbidden") return t("col.errForbidden");
       if (code === "timeout") return t("col.errTimeout");
       return t("col.errGeneric", { code: code || "?" });
     };

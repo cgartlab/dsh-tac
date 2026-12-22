@@ -1,5 +1,6 @@
 /** The plugin's tiny observable store: a shallow snapshot plus subscribe/set/toggle. */
 import type { UiStore } from '../types';
+import { logEvent } from './log';
 
 export function createUiStore<T extends object>(initial: T): UiStore<T> {
   let snapshot: T = initial;
@@ -9,7 +10,12 @@ export function createUiStore<T extends object>(initial: T): UiStore<T> {
       try {
         listener();
       } catch (error) {
-        /* ignore */
+        /* One subscriber throwing must not stop the others from updating, but it must not vanish
+           either: a component whose subscription throws renders stale state, and without this
+           line the log shows nothing while the UI silently stops following the store. */
+        logEvent('warn', 'store', 'listener threw', {
+          message: String((error && (error as Error).message) || error).slice(0, 200)
+        });
       }
     }
   };

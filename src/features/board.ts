@@ -803,6 +803,7 @@ export function ProjectBoard(props: ProjectBoardProps): unknown {
     if (code === 'repo-not-found') return t('col.errRepoNotFound');
     if (code === 'token-invalid') return t('col.errTokenInvalid');
     if (code === 'rate-limited') return t('col.errRateLimited');
+    if (code === 'forbidden') return t('col.errForbidden');
     if (code === 'timeout') return t('col.errTimeout');
     return t('col.errGeneric', { code: code || '?' });
   };

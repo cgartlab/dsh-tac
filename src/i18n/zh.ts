@@ -19,6 +19,7 @@ export const zh = {
       'col.errRepoNotFound': 'GitHub 仓库不存在，或为私有且未提供有效 token',
       'col.errTokenInvalid': 'GitHub token 无效或已过期',
       'col.errRateLimited': '触发 GitHub API 速率限制，请稍后重试或配置 token',
+      'col.errForbidden': 'GitHub 拒绝了访问：该 token 可能缺少访问这个仓库的权限',
       'col.errTimeout': 'GitHub 请求超时，请检查网络后重试',
       'col.errGeneric': '获取 GitHub 数据失败（{code}）',
       'col.localBehind': '本地 {local}，落后于最新 {latest}',

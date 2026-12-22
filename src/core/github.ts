@@ -35,13 +35,22 @@ function countFromLink(link: string | null | undefined): number {
   return match ? Number(match[1]) || 0 : 0;
 }
 
-function errorFor(status: number): RepoStats {
+function errorFor(
+  status: number,
+  res?: { headers?: { get(name: string): string | null } }
+): RepoStats {
   let message = `HTTP ${status}`;
   if (status === 404) message = 'repo-not-found';
   else if (status === 401) message = 'token-invalid';
-  /* GitHub reports an exhausted rate limit as 403 for the legacy core limit and 429 for
-     secondary/abuse limits; both mean "wait and retry", not "the repo is broken". */
-  else if (status === 403 || status === 429) message = 'rate-limited';
+  /* GitHub answers 403 for two unrelated things: an exhausted rate limit, and a permission
+     denial (a private repo, or a token without the scope). "Retry later" is the wrong advice for
+     the second one, so read the quota header to tell them apart. When the header cannot be read
+     the rate-limit wording stays, because that is the far more common 403 for a public repo. */
+  else if (status === 429) message = 'rate-limited';
+  else if (status === 403) {
+    const remaining = res && res.headers ? res.headers.get('x-ratelimit-remaining') : null;
+    message = remaining !== null && Number(remaining) > 0 ? 'forbidden' : 'rate-limited';
+  }
   return { status: 'error', error: message };
 }
 
@@ -82,12 +91,12 @@ export async function fetchRepoStats(
       // Drain the other two responses so their connections are released, not leaked.
       pullsRes.json().catch((): void => undefined);
       releaseRes.json().catch((): void => undefined);
-      return errorFor(repoRes.status);
+      return errorFor(repoRes.status, repoRes);
     }
     if (!pullsRes.ok) {
       repoRes.json().catch((): void => undefined);
       releaseRes.json().catch((): void => undefined);
-      return errorFor(pullsRes.status);
+      return errorFor(pullsRes.status, pullsRes);
     }
     const repoData = (await repoRes.json()) as { open_issues_count?: number };
     let prs = 0;

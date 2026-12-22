@@ -21,6 +21,7 @@ export const en: Dict = {
       'col.errRepoNotFound': 'GitHub repo not found, or private without a valid token',
       'col.errTokenInvalid': 'GitHub token is invalid or expired',
       'col.errRateLimited': 'GitHub API rate limit reached — retry later or configure a token',
+      'col.errForbidden': 'GitHub denied access — the token may lack permission for this repo',
       'col.errTimeout': 'GitHub request timed out — check the network and retry',
       'col.errGeneric': 'Failed to fetch GitHub data ({code})',
       'col.localBehind': 'Local {local}, behind latest {latest}',
