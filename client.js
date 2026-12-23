@@ -5270,6 +5270,7 @@
     const [listOverflow, setListOverflow] = useState(false);
     const [hudWidth, setHudWidth] = useState(0);
     const collapsedStateRef = useRef(collapsed);
+    const archivingRef = useRef(/* @__PURE__ */ new Set());
     collapsedStateRef.current = collapsed;
     const autoDockRef = useRef(false);
     const [reserveKind, setReserveKind] = useState(null);
@@ -5948,6 +5949,8 @@
     const attentionCount = rows.filter((row) => row.tone === "attention").length;
     const archiveRow = async (row) => {
       if (!row) return;
+      const key = String(row.id || "");
+      if (archivingRef.current.has(key)) return;
       if (typeof props.archiveSession !== "function") {
         logEvent("warn", "hud", "archive-unsupported", { id: String(row.id || "").slice(-12) });
         if (typeof props.notify === "function") {
@@ -5955,6 +5958,7 @@
         }
         return;
       }
+      archivingRef.current.add(key);
       logEvent("info", "hud", "archive", { id: String(row.id || "").slice(-12) });
       let result = null;
       try {
@@ -5962,6 +5966,7 @@
       } catch (error) {
         result = { ok: false, error: { message: String(error && error.message || error) } };
       }
+      archivingRef.current.delete(key);
       const ok = !result || result.ok !== false;
       if (typeof props.notify === "function") {
         props.notify(

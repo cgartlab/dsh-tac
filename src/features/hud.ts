@@ -177,6 +177,10 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   const [listOverflow, setListOverflow] = useState(false);
   const [hudWidth, setHudWidth] = useState(0);
   const collapsedStateRef = useRef(collapsed);
+  /* Rows whose archive request is in flight. A second click while the first is still waiting would
+     send the host a second request for a session that is already on its way out, and the reply
+     ("no such session") would read as a failure the user caused. */
+  const archivingRef = useRef(new Set<string>());
   collapsedStateRef.current = collapsed;
   const autoDockRef = useRef(false);
   /* Which surface is reserving space, mirrored into render state. Only a reservation that
@@ -961,6 +965,11 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   const attentionCount = rows.filter((row) => row.tone === 'attention').length;
   const archiveRow = async (row: HudRow): Promise<void> => {
     if (!row) return;
+    const key = String(row.id || '');
+    /* Two clicks (or a double click) on the same row must not fire two archives: the second
+       request would hit a session the host already moved out, and its reply would surface as an
+       error the user never caused. */
+    if (archivingRef.current.has(key)) return;
     /* Never swallow the click: if the host did not hand us an archive entry point, say so instead
        of leaving the row unchanged with no feedback (which reads as a broken button). */
     if (typeof props.archiveSession !== 'function') {
@@ -970,6 +979,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       }
       return;
     }
+    archivingRef.current.add(key);
     logEvent('info', 'hud', 'archive', { id: String(row.id || '').slice(-12) });
     let result: { ok?: boolean; error?: { message?: string } } | void = null as unknown as void;
     try {
@@ -977,6 +987,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     } catch (error) {
       result = { ok: false, error: { message: String((error && (error as Error).message) || error) } };
     }
+    archivingRef.current.delete(key);
     const ok = !result || (result as { ok?: boolean }).ok !== false;
     if (typeof props.notify === 'function') {
       props.notify(

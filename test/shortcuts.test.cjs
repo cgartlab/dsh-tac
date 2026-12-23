@@ -4284,6 +4284,31 @@ test('the floating list archives the row whose button was clicked', async () => 
   assert.equal(notices[0].tone, 'success', 'as a success');
 });
 
+test('a second click while the first archive is in flight is ignored', async () => {
+  /* The host takes a moment to answer. A double click used to send two archives for the same
+     session; the second request lands on a session the first one already moved, and its reply
+     surfaced as an error the user never caused. */
+  const harness = createHarness();
+  const archived = [];
+  let release = null;
+  harness.mountHudWith({
+    archiveSession: (id) => {
+      archived.push(id);
+      return new Promise((resolve) => {
+        release = () => resolve({ ok: true });
+      });
+    }
+  });
+
+  const button = harness.doc.querySelectorAll('.pbx-hudArchive')[0];
+  button.props.onClick({ stopPropagation() {} });
+  button.props.onClick({ stopPropagation() {} });
+  assert.equal(archived.length, 1, 'the second click did not reach the host');
+  assert.ok(release, 'the first request is still waiting');
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+});
+
 test('the click does not fall through to switching sessions', async () => {
   const harness = createHarness();
   const opened = [];
