@@ -55,9 +55,11 @@ export function relTime(updatedAt: number | undefined, t: Translate): string {
 }
 
 /** Project attributes that can be shown as columns in the board's project table.
- *  The four "repo meta" columns (issues/prs/localVersion/latestVersion) have no live
- *  data source yet (the host does not expose them to client plugins); they render a
- *  `—` placeholder and are the seam a future host capability can fill. */
+ *  The four "repo meta" columns (issues/prs/localVersion/latestVersion) come from the GitHub
+ *  fetch for a workspace with a repo mapping configured (`src/core/github.ts`): open counts and
+ *  the latest release from the API, `localVersion` from the mapping itself. When the host
+ *  exposes the same fields on the workspace record, that value is the fallback, and with
+ *  neither source the cell renders a `—` placeholder. */
 export interface ProjectColumn {
   key: string;
   labelKey: string;
