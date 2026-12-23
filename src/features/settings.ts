@@ -291,6 +291,11 @@ export function SettingsPage(props: SettingsPageProps): unknown {
     if (code === 'token-invalid') return t('col.errTokenInvalid');
     if (code === 'rate-limited') return t('col.errRateLimited');
     if (code === 'repo-not-found') return t('col.errRepoNotFound');
+    /* The board's row already distinguishes a permission denial from an exhausted quota; the token
+       test asks the same API the same way, so it has to give the same answer instead of a generic
+       failure that leaves the user guessing which one it was. */
+    if (code === 'forbidden') return t('col.errForbidden');
+    if (code === 'timeout') return t('col.errTimeout');
     return t('settings.githubTestFail');
   };
   const testGithub = async (): Promise<void> => {

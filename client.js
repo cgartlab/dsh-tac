@@ -6697,6 +6697,8 @@
       if (code === "token-invalid") return t("col.errTokenInvalid");
       if (code === "rate-limited") return t("col.errRateLimited");
       if (code === "repo-not-found") return t("col.errRepoNotFound");
+      if (code === "forbidden") return t("col.errForbidden");
+      if (code === "timeout") return t("col.errTimeout");
       return t("settings.githubTestFail");
     };
     const testGithub = async () => {
