@@ -228,3 +228,28 @@ test('the declared DSH compatibility range is bounded and quoted everywhere', ()
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('check-i18n rejects a key whose placeholders differ between the languages', () => {
+  /* Both dictionaries can hold the same key and still disagree on the `{placeholder}` inside it;
+     the English UI then shows a literal `{count}`. Key presence alone never caught that. */
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tac-i18n-'));
+  try {
+    fs.cpSync(path.join(root, 'src'), path.join(tmp, 'src'), { recursive: true });
+    copyInto(tmp, 'client.js');
+    copyInto(tmp, 'scripts/check-i18n.cjs');
+
+    const clean = runScript(tmp, 'check-i18n.cjs');
+    assert.equal(clean.status, 0, 'the shipped dictionaries pass: ' + clean.stderr);
+    assert.match(clean.stdout, /used keys: /);
+
+    const en = path.join(tmp, 'src/i18n/en.ts');
+    const text = fs.readFileSync(en, 'utf8');
+    assert.ok(text.includes('{count}'), 'the fixture starts from a key that has a placeholder');
+    fs.writeFileSync(en, text.replace('{count}', '{n}'));
+    const drifted = runScript(tmp, 'check-i18n.cjs');
+    assert.equal(drifted.status, 1, 'a placeholder that only one language renames fails the check');
+    assert.match(drifted.stderr, /placeholders differ between zh and en: settings\.logHint \(zh: \{count\} \/ en: \{n\}\)/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

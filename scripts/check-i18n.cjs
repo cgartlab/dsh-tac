@@ -14,6 +14,25 @@ function readDictionary(relative) {
   return keys;
 }
 
+/* Key -> raw value, so the placeholders can be compared between the two dictionaries. A key that
+   says `{count}` in zh and `{n}` in en renders a literal `{n}` in the English UI. */
+function readEntries(relative) {
+  const source = fs.readFileSync(path.join(root, relative), 'utf8');
+  const entries = new Map();
+  const pattern = /'([a-zA-Z][\w.]*)'\s*:\s*'((?:[^'\\]|\\.)*)'/g;
+  let match;
+  while ((match = pattern.exec(source))) entries.set(match[1], match[2]);
+  return entries;
+}
+
+function placeholders(text) {
+  const found = new Set();
+  const pattern = /\{(\w+)\}/g;
+  let match;
+  while ((match = pattern.exec(text))) found.add(match[1]);
+  return [...found].sort().join(',');
+}
+
 const zhKeys = readDictionary('src/i18n/zh.ts');
 const enKeys = readDictionary('src/i18n/en.ts');
 
@@ -56,6 +75,19 @@ const missingEn = [...used].filter((key) => !enKeys.has(key));
 const onlyZh = [...zhKeys].filter((key) => !enKeys.has(key));
 const onlyEn = [...enKeys].filter((key) => !zhKeys.has(key));
 
+/* Same key, different placeholders: the language whose text disagrees would render a literal
+   `{count}` to the user, and no other check looks inside the value. */
+const zhEntries = readEntries('src/i18n/zh.ts');
+const enEntries = readEntries('src/i18n/en.ts');
+const placeholderDrift = [];
+for (const [key, zhText] of zhEntries) {
+  const enText = enEntries.get(key);
+  if (enText === undefined) continue;
+  const zhFields = placeholders(zhText);
+  const enFields = placeholders(enText);
+  if (zhFields !== enFields) placeholderDrift.push(key + ' (zh: {' + zhFields + '} / en: {' + enFields + '})');
+}
+
 const bundlePath = path.join(root, 'client.js');
 const bundle = fs.existsSync(bundlePath) ? fs.readFileSync(bundlePath, 'utf8') : null;
 const missingFromBundle = bundle ? [...zhKeys].filter((key) => !bundle.includes("'" + key + "'") && !bundle.includes('"' + key + '"')) : [];
@@ -67,4 +99,5 @@ if (onlyZh.length) console.error('only in zh: ' + onlyZh.join(', '));
 if (onlyEn.length) console.error('only in en: ' + onlyEn.join(', '));
 if (!bundle) console.error('client.js is missing; run `npm run build` first');
 if (missingFromBundle.length) console.error('dictionary keys missing from the built client.js (run `npm run build`): ' + missingFromBundle.slice(0, 12).join(', '));
-if (missingZh.length || missingEn.length || onlyZh.length || onlyEn.length || !bundle || missingFromBundle.length) process.exitCode = 1;
+if (placeholderDrift.length) console.error('placeholders differ between zh and en: ' + placeholderDrift.join('; '));
+if (missingZh.length || missingEn.length || onlyZh.length || onlyEn.length || !bundle || missingFromBundle.length || placeholderDrift.length) process.exitCode = 1;

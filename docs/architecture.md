@@ -280,7 +280,9 @@ the conversation area) and plays a WebAudio chime; otherwise it uses the system
 ## Checks
 
 - `scripts/check-bundle.cjs` — manifest, exports and syntax.
-- `scripts/check-i18n.cjs` — dictionary parity for direct and indirect keys.
+- `scripts/check-i18n.cjs` — dictionary parity for direct and indirect keys, plus a value-level
+  check that a key's `{placeholders}` are the same in both languages (key presence alone would let
+  the English UI print a literal `{count}`).
 - `test/load.test.cjs` — evaluates `client.js` with stubbed DOM/React/host services,
   asserts `apply()` mounts every slot and that both dictionaries match.
 
