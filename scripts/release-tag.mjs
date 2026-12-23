@@ -137,6 +137,6 @@ if (install) {
   const home = process.env.USERPROFILE || process.env.HOME || '';
   const profile = join(home, '.dsh', 'profiles', 'desktop');
   process.stdout.write('\n$ pnpm add ' + PKG + '@' + version + '  (in ' + profile + ')\n');
-  execFileSync('pnpm', ['add', PKG + '@' + version], { cwd: profile, stdio: 'inherit', shell: false });
+  exec('pnpm', ['add', PKG + '@' + version], { cwd: profile, stdio: 'inherit' });
 }
 console.log('\nNext: npm run version:report -- --gui=http://127.0.0.1:<port>');

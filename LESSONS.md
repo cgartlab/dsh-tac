@@ -175,3 +175,5 @@
 ## 发版与合并
 
 - 失误：在 `79e9d54` 解决 CHANGELOG 冲突时整体取了旧文件，把已随 v0.3.2 发布的 13 条又写回 `[未发布]`，同一批条目在两个小节重复——下一个版本会再"发"一遍已发布内容，读者也无法判断哪些真的没发 → 规则：解决 CHANGELOG 冲突以**已发布 tag 的版本小节**为准；发版后再合并分支，先按「条目前 40 字」比对 `[未发布]` 与各版本小节，重叠即删 → 证据：`76e6d81`（折叠）、`79e9d54`（merge 回退）、本轮修复
+
+- 失误：0.6.9 发版用 `release:tag -- --install` 收尾，tag 与 registry 都成功了，最后一步却崩在 `spawnSync pnpm ENOENT`——同一文件里第 30 行早就写好了 `exec()`（注释原文："npm/pnpm 是 .cmd shim，Node 26 拒绝直接 spawn 批处理"），而新加的 `--install` 分支自己写了裸 `execFileSync('pnpm', …, { shell: false })`，正好绕过了为这个问题准备的辅助函数 → 规则：Windows 上调用 npm/pnpm/npx 一律走既有的 shim 转发，不新写裸 `execFileSync`；加代码前先在同一文件里找"是不是已经有人为同一个问题写过辅助函数"，绕过它比写错更隐蔽（错误信息只报 ENOENT，看起来像"没装 pnpm"，实际 `pnpm.cmd` 就在 PATH 上） → 证据：`scripts/release-tag.mjs` 的 `exec()` / `SHELL_SHIM` 与 `--install` 分支
