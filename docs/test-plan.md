@@ -165,3 +165,5 @@
 - [x] 动态拼接的键（如 `'settings.hb.' + id`）不算死键——先确认没有 `t(a + b)` 形式
 - [x] **注意检测方法本身**：带点号的正则会漏掉 `loading` / `subtitle` / `open` / `title` 这类无点号键，必须用 `t('key')` 精确匹配二次确认
 - [x] 清理后 `npm run check`（会报"unknown i18n key used as a literal"）与全部测试仍需通过
+- [x] **值级检查也要有**：`check-i18n.cjs` 现在比对同一个键在两个语言里的 `{placeholder}` 集合，不一致就 exit 1 并点名键与两侧内容；这条规则由 `test/version-consistency.test.cjs` 的负向测试守着（临时副本里改名一个占位符，断言 exit 1）
+- [x] 占位符正则要能覆盖全部值写法：本仓库字典全部用单引号，`readEntries` 捕获 297/297 个键；将来若出现双引号或模板字符串值，这条检查会静默漏掉——新增写法时必须同步正则
