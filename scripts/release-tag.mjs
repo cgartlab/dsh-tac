@@ -62,7 +62,9 @@ if (start < 0) {
 }
 const body = changelog.slice(changelog.indexOf('\n', start) + 1);
 const next = body.search(/^##\s*\[/m);
-const section = (next < 0 ? body : body.slice(0, next)).trim();
+/* HTML comments are changelog-maintainer hints, never release notes (v0.6.8 shipped the
+   "[未发布]" placeholder comment into its GitHub release body this way). */
+const section = (next < 0 ? body : body.slice(0, next)).replace(/<!--[\s\S]*?-->/g, '').trim();
 
 const localTag = capture('git', ['tag', '--list', tag]);
 if (localTag === '') {

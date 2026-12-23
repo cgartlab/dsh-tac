@@ -153,6 +153,26 @@ test('changelogSection extracts the notes without the dated heading', () => {
   assert.equal(changelogSection(changelog, '0.0.0-nonexistent'), null, 'an unknown version yields null');
   assert.ok(changelog.indexOf('[' + pkg.version + ']') >= 0, 'the current version has its own section');
 });
+test('changelogSection keeps HTML comment placeholders out of the notes', () => {
+  /* v0.6.8 shipped the "[未发布]" hint comment into its GitHub release body: the placeholder
+     comment sits under the section heading at rename time, and the extractor kept it. */
+  const { changelogSection } = require('../scripts/version-report.cjs');
+  const text = [
+    '## [9.9.9] - 2026-01-01',
+    '',
+    '- a real note',
+    '',
+    '<!-- 发版时把这一节的条目搬到新的 `## [x.y.z] - 日期` 下；没有新条目就保持空。 -->',
+    '',
+    '## [9.9.8] - 2025-12-31',
+    '',
+    '- an older note',
+    ''
+  ].join('\n');
+  assert.equal(changelogSection(text, '9.9.9'), '- a real note');
+  assert.equal(changelogSection(text, '9.9.8'), '- an older note');
+});
+
 test('check-bundle rejects a changelog whose sections are out of order', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tac-changelog-'));
   try {
