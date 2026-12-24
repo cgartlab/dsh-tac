@@ -2247,7 +2247,9 @@
     "time.min": "{n}min",
     "time.hour": "{n}h",
     "time.day": "{n}d",
-    "time.year": "{n}y"
+    "time.year": "{n}y",
+    "time.elapsedMin": "{m}m{s}s",
+    "time.elapsedHour": "{h}h{m}m"
   };
 
   // src/i18n/zh.ts
@@ -2548,7 +2550,9 @@
     "time.min": "{n}分钟",
     "time.hour": "{n}小时",
     "time.day": "{n}天",
-    "time.year": "{n}年"
+    "time.year": "{n}年",
+    "time.elapsedMin": "{m}分{s}秒",
+    "time.elapsedHour": "{h}时{m}分"
   };
 
   // src/runtime.ts
@@ -5192,13 +5196,14 @@
   }
 
   // src/features/hud.ts
-  function fmtElapsed(milliseconds) {
+  function fmtElapsed(milliseconds, t) {
     const total = Math.max(0, Math.floor(milliseconds / 1e3));
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor(total % 3600 / 60);
     const seconds = total % 60;
     const pad = (value) => String(value).padStart(2, "0");
-    return hours > 0 ? hours + ":" + pad(minutes) + ":" + pad(seconds) : minutes + ":" + pad(seconds);
+    if (hours > 0) return t("time.elapsedHour", { h: hours, m: pad(minutes) });
+    return t("time.elapsedMin", { m: minutes, s: pad(seconds) });
   }
   function hudContentTop() {
     try {
@@ -6079,7 +6084,7 @@
                     t(row.labelKey) + (row.auto ? " · " + t("hud.auto") : "") + (row.project ? " · " + row.project : "") + (row.current ? " · " + t("card.current") : row.recent ? " · " + t("hud.recent") : "")
                   )
                 ),
-                h("span", { className: "pbx-hudTimer" }, row.timed ? fmtElapsed(now - row.start) : relTime(row.updatedAt, t)),
+                h("span", { className: "pbx-hudTimer" }, row.timed ? fmtElapsed(now - row.start, t) : relTime(row.updatedAt, t)),
                 h(
                   "span",
                   {

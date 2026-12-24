@@ -4358,6 +4358,36 @@ test('a host without an archive API still tells the user', async () => {
   assert.equal(notices.length, 1, 'the click is never swallowed without a word');
 });
 
+test('the floating list says what the running timer counts', () => {
+  /* Both kinds of row share the timer column: a running row counts up from when it started, an
+     idle one says how long ago it moved. The running one used to print `14:13`, which sits next
+     to `47min` and reads as a clock time rather than a duration. */
+  const harness = createHarness();
+  const now = Date.now();
+  const sessions = {
+    ids: ['s1', 's2'],
+    byId: {
+      s1: { id: 's1', title: 'Alpha', updatedAt: now },
+      s2: { id: 's2', title: 'Beta', updatedAt: now - 47 * 60000 }
+    }
+  };
+  harness.mountHudWith({
+    useSessions: (selector) => selector(sessions),
+    useSessionStatus: (selector) => selector(new Map([['s1', { running: true }]]))
+  });
+
+  const textOf = (node) => (node.children || []).map((child) => child.textContent || '').join('') || node.textContent || '';
+  const titles = harness.doc.querySelectorAll('.pbx-hudRowTitle').map(textOf);
+  const timers = harness.doc.querySelectorAll('.pbx-hudTimer').map(textOf);
+  const running = timers[titles.indexOf('Alpha')];
+  const idle = timers[titles.indexOf('Beta')];
+
+  assert.ok(running && idle, 'both rows carry a timer');
+  assert.ok(running.indexOf(':') < 0, 'the running timer is not a clock face: ' + running);
+  assert.ok(/[分m]\d{2}[秒s]$/.test(running), 'it names the unit it counts in: ' + running);
+  assert.equal(idle, harness.ctx.locale.bind('projectBoard')('time.min', { n: 47 }), 'the idle row keeps the relative form');
+});
+
 /* ------------------------------------------------------- toast rendering */
 
 /* Minimal external store, matching the plugin's createUiStore contract. */

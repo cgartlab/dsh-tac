@@ -23,13 +23,16 @@ import type { SessionListSnapshot, SessionStatusMap, WorkspaceSnapshot } from '.
 /** What is currently claiming the screen space the floating list would occupy. */
 type ReserveKind = 'sidebar' | 'board' | 'boardFull';
 
-export function fmtElapsed(milliseconds: number): string {
+export function fmtElapsed(milliseconds: number, t: Translate): string {
   const total = Math.max(0, Math.floor(milliseconds / 1000));
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const seconds = total % 60;
   const pad = (value: number): string => String(value).padStart(2, '0');
-  return hours > 0 ? hours + ':' + pad(minutes) + ':' + pad(seconds) : minutes + ':' + pad(seconds);
+  /* A bare `14:13` sits next to the `47min` rows and reads as a clock time, so say what the
+     number is; past an hour the seconds matter less than the width of the column does. */
+  if (hours > 0) return t('time.elapsedHour', { h: hours, m: pad(minutes) });
+  return t('time.elapsedMin', { m: minutes, s: pad(seconds) });
 }
 
 /** Top edge of the main chat panel, so the floating list never covers the header/title bar. */
@@ -1112,7 +1115,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
                     (row.current ? ' · ' + t('card.current') : row.recent ? ' · ' + t('hud.recent') : '')
                 )
               ),
-              h('span', { className: 'pbx-hudTimer' }, row.timed ? fmtElapsed(now - row.start) : relTime(row.updatedAt, t)),
+              h('span', { className: 'pbx-hudTimer' }, row.timed ? fmtElapsed(now - row.start, t) : relTime(row.updatedAt, t)),
               h(
                 'span',
                 {
