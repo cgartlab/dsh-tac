@@ -66,10 +66,10 @@ g) 测试：`npm test` 全绿；新行为有回归测试；不得为变绿删测
 
 ## 网络注意
 
-- 若 `git fetch` / `git push` 报「Failed to connect to github.com port 443」这类错误，通常是本机 `git` 配置的 HTTP 代理没起来，不是仓库或权限问题；`gh`（走 API）不受影响。
-- 排查：`git config --get http.proxy` 看当前代理设置，确认对应端口有服务在监听。
-- 绕过：`git -c http.proxy= -c https.proxy= fetch origin`（push 同理）。大 pack 传输仍可能被重置，
-  此时改用 `gh api` 读写文件（在服务端产生提交），不要用 reset / force 硬来。
+- 若 `git fetch` / `git push` 报「Failed to connect to github.com:443」或「Recv failure: Connection was reset」，先分清是代理没起来、还是 `NO_PROXY` 把 github.com 排除了。`gh`（走 API）通常不受影响，可用它区分「网络整体不通」和「git 传输被重置」。
+- 排查：`git config --get http.proxy` 和 `$env:NO_PROXY` 一起看。本机 `NO_PROXY` 含 `github.com` 时 git 一律直连，`http.proxy` 形同虚设；直连的 `ls-remote` 可能通，`push` 的 POST 却被重置——**只测到 `ls-remote` 通不代表能推**。
+- 绕过（2026-12-24 实测唯一有效的写法，单条命令内生效、不改任何配置）：`$env:NO_PROXY=''; git -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 -c http.version=HTTP/1.1 push origin main`。反效果写法：`git -c http.proxy=`（清空代理）会让 git 直连，在这台机器上只会更快失败。
+- 仍失败再改用 `gh api` 读写文件（在服务端产生提交），不要用 reset / force 硬来。
 
 ## 可选：四人并行巡检（手动，非定时）
 
