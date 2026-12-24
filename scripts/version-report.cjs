@@ -88,7 +88,11 @@ function changelogSection(text, version) {
   if (lineEnd < 0) return '';
   const body = text.slice(lineEnd + 1);
   const next = body.search(/^##\s*\[/m);
-  return (next < 0 ? body : body.slice(0, next)).trim();
+  const raw = (next < 0 ? body : body.slice(0, next)).trim();
+  /* HTML comments are maintainer hints inside the changelog (the "move [未发布] entries here"
+     note sits at the end of a section and moved into [0.6.8] when the release renamed the
+     heading). They are never release notes and must not reach the GitHub release body. */
+  return raw.replace(/<!--[\s\S]*?-->/g, '').trim();
 }
 
 async function main() {
