@@ -8,9 +8,9 @@
 | 项 | 值 |
 | --- | --- |
 | 时间 | 每天 **09:00（Asia/Shanghai）** |
-| 标题 | 每日检查并合并 dsh-tac 的 open PR |
-| 任务 id | `schedule-86a33a92-6bbd-4b6b-ab71-b20ad7ec0138` |
-| 投递目标 | 新会话（`new`），cwd `D:\github-repos\dsh-tac`，preset `cordis` |
+| 标题 | 自动审查 dsh-tac-open PR |
+| 任务 id | `schedule-73661e67-1ff8-41fb-aea9-f201ed50cc5a` |
+| 投递目标 | 固定投递到「配置-dsh-tac」会话（`this_session`），cwd `D:\2-Area\github-repos\dsh-tac` |
 | 授权范围 | 检查、在 PR 分支修复并推回、合并通过判定的 PR、按发布流程发版、给 `[未发布]` 补条目 |
 
 重建方法：`schedule_create` 一次，`rrule` 用
@@ -20,7 +20,7 @@ DTSTART;TZID=Asia/Shanghai:YYYYMMDDT090000
 RRULE:FREQ=DAILY;BYHOUR=9;BYMINUTE=0
 ```
 
-`target` 选 `new`，prompt 直接复用本文「判定清单」「处理流程」「版本发布流程」三节——它们是
+`target` 选 `this_session`（固定投递到「配置-dsh-tac」会话），prompt 直接复用本文「判定清单」「处理流程」「版本发布流程」三节——它们是
 任务 prompt 的权威副本，改流程时两边一起改。
 
 ## 判定清单（全过才算「没问题」）
@@ -39,9 +39,9 @@ g) 测试：`npm test` 全绿；新行为有回归测试；不得为变绿删测
 
 1. 没有 open PR → 报告「今天没有 PR」，不动任何东西；Draft PR 跳过并列出。
 2. 有问题 → `gh pr checkout <n>`，在分支上修（只改 `src/`）→ `npm run build` →
-   `npm run typecheck && npm run check && npm test` 全绿 → 提交（身份 `a-pc-dsh`）→ 推回同一分支，**绝不 force push**。
+   `npm run typecheck && npm run check && npm test` 全绿 → 提交（本机身份 `mini-dsh`，邮箱用 `git log --author='mini-dsh' --format='%ae' -1` 推导，不手敲）→ 推回同一分支，**绝不 force push**。
 3. 修不了（需求不清 / 需产品决策 / 涉及权限或密钥）→ 不动 PR，报告卡点并跳过。
-4. 合并：`gh pr merge <n> --squash --delete-branch`；随后 `git checkout main && git pull --ff-only`，
+4. 合并：`gh pr merge <n> --squash --delete-branch`；随后 `git checkout main && git fetch origin && git merge --ff-only origin/main`，
    确认 `git log -1` 是这次 squash 的提交、CI 在 main 最新 commit 上跑绿。
 5. 报告：PR 列表与判定、修了什么、main HEAD 与 CI 结论、是否发版、「需要人决定的事」。
    **「没查成」不得写成「没有」**：查不到、权限不足、CI 未出结果都要写明原因。
