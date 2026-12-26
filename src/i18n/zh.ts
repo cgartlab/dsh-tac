@@ -61,7 +61,7 @@ export const zh = {
       'settings.shortcut.userPrev': '上一条用户指令（轻按跳转，按住连续向上滚动）',
       'settings.shortcut.userNext': '下一条用户指令（轻按跳转，按住连续向下滚动）',
       'settings.shortcut.scrollBottom': '滚动到底部并激活输入框',
-      'settings.shortcut.sidebarBoard': '打开/关闭窄版项目看板（沿用上次宽度）',
+      'settings.shortcut.sidebarBoard': '打开/关闭窄版项目看板（固定 380px）',
       'settings.shortcut.leftSidebar': '展开/收起原生左侧会话栏',
       'settings.shortcut.panelHalf': '打开/关闭中等宽度项目看板（右侧栏 50%）',
       'settings.shortcut.panelFull': '切换项目看板全屏（右侧栏全屏）',

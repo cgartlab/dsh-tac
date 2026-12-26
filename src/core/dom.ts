@@ -383,3 +383,39 @@ export function headerDropPosition(id: string, clientX: number): DropPosition {
   }
   return { side: side, index: index };
 }
+
+/* ------------------------------------------------------------------------------------
+ * Conversation probe.
+ *
+ * The transcript's instruction bubbles are only addressable through host markup: the
+ * `data-chat-flow-kind` grouping attribute and the CSS-module class suffix `_userRow`.
+ * `[data-slot="conversation.chat.user.content"]` stays in `features/chat-dom.ts` because
+ * slots are the published contract; these two are not, so they live here.
+ * ---------------------------------------------------------------------------------- */
+
+/** Rendered user-instruction rows under `root`, matched by the host's class suffix. */
+export function chatUserRows(root: ParentNode): Element[] {
+  try {
+    return Array.from(root.querySelectorAll('[class*="_userRow"]'));
+  } catch (error) {
+    return [];
+  }
+}
+
+/** Rendered user-instruction bubbles under `root`: published slot first, host class as fallback. */
+export function chatUserBubbles(root: ParentNode): Element[] {
+  try {
+    return Array.from(root.querySelectorAll('[data-slot="conversation.chat.user.content"], [class*="_userRow"]'));
+  } catch (error) {
+    return [];
+  }
+}
+
+/** Conversation groups the host tags as user or steering instructions. */
+export function chatFlowGroups(): Element[] {
+  try {
+    return Array.from(document.querySelectorAll('[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]'));
+  } catch (error) {
+    return [];
+  }
+}

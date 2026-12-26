@@ -749,6 +749,27 @@
     }
     return { side, index };
   }
+  function chatUserRows(root) {
+    try {
+      return Array.from(root.querySelectorAll('[class*="_userRow"]'));
+    } catch (error) {
+      return [];
+    }
+  }
+  function chatUserBubbles(root) {
+    try {
+      return Array.from(root.querySelectorAll('[data-slot="conversation.chat.user.content"], [class*="_userRow"]'));
+    } catch (error) {
+      return [];
+    }
+  }
+  function chatFlowGroups() {
+    try {
+      return Array.from(document.querySelectorAll('[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]'));
+    } catch (error) {
+      return [];
+    }
+  }
 
   // src/core/settings-catalog.ts
   var PLUGIN_SECTION_ID = "project-board-settings";
@@ -1023,11 +1044,10 @@
   function collectUserMessageTargets() {
     const flow = visibleChatFlow() || document;
     let targets = Array.prototype.slice.call(flow.querySelectorAll('[data-slot="conversation.chat.user.content"]'));
-    if (targets.length === 0) targets = Array.prototype.slice.call(flow.querySelectorAll('[class*="_userRow"]'));
+    if (targets.length === 0) targets = chatUserRows(flow);
     if (targets.length === 0) {
-      const groups = document.querySelectorAll('[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]');
-      for (const group of groups) {
-        const bubbles = group.querySelectorAll('[data-slot="conversation.chat.user.content"], [class*="_userRow"]');
+      for (const group of chatFlowGroups()) {
+        const bubbles = chatUserBubbles(group);
         if (bubbles.length > 0) targets.push.apply(targets, bubbles);
         else targets.push(group);
       }
@@ -1946,7 +1966,7 @@
     "@keyframes pbxPaletteOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px) scale(.99)}}",
     "@keyframes pbxBackdropIn{from{opacity:0}to{opacity:1}}",
     "@keyframes pbxPaletteIn{from{opacity:0;transform:translateY(-10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}",
-    "@media (prefers-reduced-motion: reduce){.pbx-runRing::after,.pbx-kdot,.pbx-rdot,.pbx-statusPill,.pbx-liveDot,.pbx-palette,.pbx-paletteBackdrop,.pbx-renameBackdrop,.pbx-renameCard,.pbx-toast,.pbx-notifCard,.pbx-hud,.pbx-hudInner,.pbx-hudRow,.pbx-prow,.pbx-user-jump-highlight{animation:none!important}.pbx-root *,.pbx-hud *,.pbx-toasts *,.pbx-notifDock *{transition-duration:1ms!important}}"
+    "@media (prefers-reduced-motion: reduce){.pbx-runRing::after,.pbx-kdot,.pbx-rdot,.pbx-statusPill,.pbx-liveDot,.pbx-hudPillIcon,.pbx-hudPillIcon.live,.pbx-palette,.pbx-paletteBackdrop,.pbx-renameBackdrop,.pbx-renameCard,.pbx-toast,.pbx-notifCard,.pbx-hud,.pbx-hudInner,.pbx-hudRow,.pbx-prow,.pbx-user-jump-highlight{animation:none!important}.pbx-root *,.pbx-hud *,.pbx-toasts *,.pbx-notifDock *{transition-duration:1ms!important}}"
   ].join("\n");
 
   // src/i18n/en.ts
@@ -2063,7 +2083,7 @@
     "settings.shortcut.userPrev": "Previous user message (tap to jump, hold to scroll up)",
     "settings.shortcut.userNext": "Next user message (tap to jump, hold to scroll down)",
     "settings.shortcut.scrollBottom": "Scroll to bottom and focus input",
-    "settings.shortcut.sidebarBoard": "Toggle narrow board (right sidebar, last width)",
+    "settings.shortcut.sidebarBoard": "Toggle narrow board (right sidebar, 380 px)",
     "settings.shortcut.leftSidebar": "Expand or collapse the native left sidebar",
     "settings.shortcut.panelHalf": "Toggle medium board (right sidebar, 50%)",
     "settings.shortcut.panelFull": "Toggle board fullscreen (right sidebar)",
@@ -2366,7 +2386,7 @@
     "settings.shortcut.userPrev": "上一条用户指令（轻按跳转，按住连续向上滚动）",
     "settings.shortcut.userNext": "下一条用户指令（轻按跳转，按住连续向下滚动）",
     "settings.shortcut.scrollBottom": "滚动到底部并激活输入框",
-    "settings.shortcut.sidebarBoard": "打开/关闭窄版项目看板（沿用上次宽度）",
+    "settings.shortcut.sidebarBoard": "打开/关闭窄版项目看板（固定 380px）",
     "settings.shortcut.leftSidebar": "展开/收起原生左侧会话栏",
     "settings.shortcut.panelHalf": "打开/关闭中等宽度项目看板（右侧栏 50%）",
     "settings.shortcut.panelFull": "切换项目看板全屏（右侧栏全屏）",
@@ -5214,8 +5234,6 @@
         if (/(auto|scroll)/.test(style.overflowY) && node.getBoundingClientRect().height > 120) return node.getBoundingClientRect().top;
         node = node.parentElement;
       }
-      const scroller = document.querySelector(".an3WzG_scrollBody");
-      if (scroller) return scroller.getBoundingClientRect().top;
       const flow = document.querySelector('[data-slot="conversation.chat.flow"]');
       if (flow) {
         const rect = flow.getBoundingClientRect();

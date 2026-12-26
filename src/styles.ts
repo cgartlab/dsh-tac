@@ -457,5 +457,5 @@ export const CSS: string = [
       '@keyframes pbxPaletteOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px) scale(.99)}}',
       '@keyframes pbxBackdropIn{from{opacity:0}to{opacity:1}}',
       '@keyframes pbxPaletteIn{from{opacity:0;transform:translateY(-10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}',
-      '@media (prefers-reduced-motion: reduce){.pbx-runRing::after,.pbx-kdot,.pbx-rdot,.pbx-statusPill,.pbx-liveDot,.pbx-palette,.pbx-paletteBackdrop,.pbx-renameBackdrop,.pbx-renameCard,.pbx-toast,.pbx-notifCard,.pbx-hud,.pbx-hudInner,.pbx-hudRow,.pbx-prow,.pbx-user-jump-highlight{animation:none!important}.pbx-root *,.pbx-hud *,.pbx-toasts *,.pbx-notifDock *{transition-duration:1ms!important}}'
+      '@media (prefers-reduced-motion: reduce){.pbx-runRing::after,.pbx-kdot,.pbx-rdot,.pbx-statusPill,.pbx-liveDot,.pbx-hudPillIcon,.pbx-hudPillIcon.live,.pbx-palette,.pbx-paletteBackdrop,.pbx-renameBackdrop,.pbx-renameCard,.pbx-toast,.pbx-notifCard,.pbx-hud,.pbx-hudInner,.pbx-hudRow,.pbx-prow,.pbx-user-jump-highlight{animation:none!important}.pbx-root *,.pbx-hud *,.pbx-toasts *,.pbx-notifDock *{transition-duration:1ms!important}}'
 ].join('\n');
