@@ -8,10 +8,10 @@
 | 项 | 值 |
 | --- | --- |
 | 时间 | 每天 **09:00（Asia/Shanghai）** |
-| 标题 | 自动审查 dsh-tac-open PR |
-| 任务 id | `schedule-73661e67-1ff8-41fb-aea9-f201ed50cc5a` |
-| 投递目标 | 固定投递到「配置-dsh-tac」会话（`this_session`），cwd `D:\2-Area\github-repos\dsh-tac` |
-| 授权范围 | 检查、在 PR 分支修复并推回、合并通过判定的 PR、按发布流程发版、给 `[未发布]` 补条目 |
+| 标题 | 同步 main 分支并巡检修复插件 |
+| 任务 id | `schedule-acac5041-2e65-4873-ad03-1c7ab5d5f6f0` |
+| 投递目标 | 固定投递到本维护会话（`this_session`），cwd `/Users/chenyang/Documents/github-repos/dsh-project-board`（mac-mbp） |
+| 授权范围 | 同步 main、只读巡检（macOS 兼容 + 全功能回归）、修有证据的问题并重建产物、推独立分支 + 开 PR；**不直接 push main、不自动合并任何 PR** |
 
 重建方法：`schedule_create` 一次，`rrule` 用
 
@@ -20,8 +20,9 @@ DTSTART;TZID=Asia/Shanghai:YYYYMMDDT090000
 RRULE:FREQ=DAILY;BYHOUR=9;BYMINUTE=0
 ```
 
-`target` 选 `this_session`（固定投递到「配置-dsh-tac」会话），prompt 直接复用本文「判定清单」「处理流程」「版本发布流程」三节——它们是
-任务 prompt 的权威副本，改流程时两边一起改。
+`target` 选 `this_session`（固定投递到本维护会话），prompt 直接复用本文「处理流程」「团队分工」「版本发布流程」三节——它们是
+任务 prompt 的权威副本，改流程时两边一起改。**注意**：任务 prompt 里的提交身份若与本机不一致，按
+`identity/devices/_index.md` 的「设备×代理」取（mac-mbp × DSH = `mbp-dsh`），不照抄别的机器。
 
 ## 判定清单（全过才算「没问题」）
 
@@ -37,14 +38,32 @@ g) 测试：`npm test` 全绿；新行为有回归测试；不得为变绿删测
 
 ## 处理流程
 
-1. 没有 open PR → 报告「今天没有 PR」，不动任何东西；Draft PR 跳过并列出。
-2. 有问题 → `gh pr checkout <n>`，在分支上修（只改 `src/`）→ `npm run build` →
-   `npm run typecheck && npm run check && npm test` 全绿 → 提交（本机身份 `mini-dsh`，邮箱用 `git log --author='mini-dsh' --format='%ae' -1` 推导，不手敲）→ 推回同一分支，**绝不 force push**。
-3. 修不了（需求不清 / 需产品决策 / 涉及权限或密钥）→ 不动 PR，报告卡点并跳过。
-4. 合并：`gh pr merge <n> --squash --delete-branch`；随后 `git checkout main && git fetch origin && git merge --ff-only origin/main`，
-   确认 `git log -1` 是这次 squash 的提交、CI 在 main 最新 commit 上跑绿。
-5. 报告：PR 列表与判定、修了什么、main HEAD 与 CI 结论、是否发版、「需要人决定的事」。
+1. **同步**（`main-sync`）：`git fetch origin`，失败最多重试 2 次，仍失败写「没查成」+ 原始错误，**禁止写成「无更新」**。
+   当前分支相对 `origin/main` 有独有提交时用 `git rebase origin/main` 把补丁重新应用，冲突立即停下上报，
+   **绝不 merge、绝不 force**；无独有提交则 `git pull --ff-only`。报告 ahead/behind 与
+   `package.json` / `package-lock.json` / `CHANGELOG.md` 的版本一致性。
+2. **只读巡检**（`macos-compat` 与 `feature-audit` 并行）：各自产出问题清单，逐条标明「已验证 / 没查成 / 未验证」。
+   检查域见本文「团队分工」。
+3. **修复**（`patch-delivery`）：汇总去重定级，**只修有真实证据的问题**；改动落在 `src/` → `npm run build`；
+   每改一处回读并跑相关测试。有用户可见改动时 bump patch 版本（`package.json` + `package-lock.json` + `CHANGELOG.md`），
+   重建产物一起提交。四项自检必须全绿，且重建后 `git diff --exit-code client.js index.js` 干净；
+   绿不了就如实报告阻塞，不硬提交、不删测试绕过检查。一次一个意图提交。
+   提交身份按本机取（mac-mbp × DSH = `mbp-dsh`，邮箱用 `git log --format='%ae' --author='mbp-dsh' -1` 推导，不手敲）。
+4. **推 PR**：推到独立分支（`fix/` `feat/` `docs/` `chore/` 前缀，工作区 hooks 会校验），
+   `gh pr create` 到 `main`，正文写动机 / 改动 / 验证 / 文档与版本一致性。开 PR 前先查同 head 是否已有开放 PR。
+   **不直接 push 到 `main`、不自动合并任何 PR**（合并由人或值守流程在判定通过后执行）。
+5. **报告**：同步到哪个 commit、发现 / 修复了什么、四项自检结果、PR 编号与链接、未验证项、待人工处理项。
    **「没查成」不得写成「没有」**：查不到、权限不足、CI 未出结果都要写明原因。
+
+## 值守：判定清单与合并
+
+人工或值守会话处理 open PR 时用这套（每日任务只开 PR，不做合并）：
+
+1. 没有 open PR → 报告「今天没有 PR」，不动任何东西；Draft PR 跳过并列出。
+2. 不达标 → `gh pr checkout <n>`，在分支上修（只改 `src/`）→ `npm run build` → 四项自检全绿 → 推回同一分支，**绝不 force push**。
+3. 修不了（需求不清 / 需产品决策 / 涉及权限或密钥）→ 不动 PR，报告卡点并跳过。
+4. 四层判定全过才合并：`gh pr merge <n> --squash --delete-branch`；随后 `git checkout main && git fetch origin && git merge --ff-only origin/main`，
+   确认 `git log -1` 是这次 squash 的提交、CI 在 main 最新 commit 上跑绿。
 
 ## 版本发布流程
 
@@ -67,14 +86,17 @@ g) 测试：`npm test` 全绿；新行为有回归测试；不得为变绿删测
 ## 网络注意
 
 - 若 `git fetch` / `git push` 报「Failed to connect to github.com:443」或「Recv failure: Connection was reset」，先分清是代理没起来、还是 `NO_PROXY` 把 github.com 排除了。`gh`（走 API）通常不受影响，可用它区分「网络整体不通」和「git 传输被重置」。
-- 排查：`git config --get http.proxy` 和 `$env:NO_PROXY` 一起看。本机 `NO_PROXY` 含 `github.com` 时 git 一律直连，`http.proxy` 形同虚设；直连的 `ls-remote` 可能通，`push` 的 POST 却被重置——**只测到 `ls-remote` 通不代表能推**。
-- 绕过（2026-12-24 实测唯一有效的写法，单条命令内生效、不改任何配置）：`$env:NO_PROXY=''; git -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 -c http.version=HTTP/1.1 push origin main`。反效果写法：`git -c http.proxy=`（清空代理）会让 git 直连，在这台机器上只会更快失败。
+- 排查：`git config --get http.proxy` 和 `NO_PROXY` 一起看。`NO_PROXY` 含 `github.com` 时 git 一律直连，`http.proxy` 形同虚设；直连的 `ls-remote` 可能通，`push` 的 POST 却被重置——**只测到 `ls-remote` 通不代表能推**。
+- 绕过（2026-12-24 在 **win-main** 实测唯一有效的写法，单条命令内生效、不改任何配置；PowerShell 语法）：
+  `$env:NO_PROXY=''; git -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 -c http.version=HTTP/1.1 push origin main`。
+  反效果写法：`git -c http.proxy=`（清空代理）会让 git 直连，在那台机器上只会更快失败。
+  **macOS 上等价写法是把 `$env:NO_PROXY=''` 换成命令前缀 `NO_PROXY= git -c … push …`，本机尚未实测**——没验证过的写法不要写成结论。
 - 仍失败再改用 `gh api` 读写文件（在服务端产生提交），不要用 reset / force 硬来。
 
-## 可选：四人并行巡检（手动，非定时）
+## 团队分工（每日任务使用）
 
-需要比日常更重的检查时（跨平台适配、发版前全量回归），可用 `spawn_teammate`（`context: fresh`）
-临时组队；日常定时任务不需要团队，单会话足够。
+每日 09:00 任务用固定四人团队（`send_message` / `team_task_create` 派发，**主会话不要自己重做它们的检查**）；
+`team_task_create` 建任务时在 `write_scopes` 声明范围。
 
 | 成员 | 职责 | 写范围 |
 | --- | --- | --- |
