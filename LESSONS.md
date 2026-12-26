@@ -124,6 +124,7 @@
 - 失误：本机 `git` 全局配了 HTTP 代理，本地代理没启动时 `git fetch/push` 直接失败（`Failed to connect to github.com port 443`），而 `gh` 走 API 一切正常，很容易误判成"仓库/权限坏了" → 规则：先看 `git config --get http.proxy` 与端口是否有监听；绕过用 `git -c http.proxy= -c https.proxy= …`，大 pack 传输再叠加 `-c http.version=HTTP/1.1`（2026-11-06 实测：HTTP/2 直连会被 reset，HTTP/1.1 能过）
 - 失误：`git pull` 会在网络阶段再 fetch 一次，网络抖动时明明已经 `fetch` 成功却 pull 失败 → 规则：已经 `git fetch` 到本地后，用 `git merge --ff-only origin/main` 完成快进，不重复走网络
 - 失误：用占位符写提交身份时抄错一个字符（`{{EMAIL_…}}` 少一位），git 不会校验，commit author 变成未替换的字面量；两次都是推送前才靠 `git log -1 --format='%an <%ae>'` 发现 → 规则：每次 `commit` 之后、`push` 之前都跑一次 `git log -1 --format='%an <%ae>'`；发现错了用 `git commit --amend --no-edit --reset-author`（amend 会保留原 author，必须带 `--reset-author`），已推送的不要改写
+- 失误：在本仓库用 `git log --format='%ae' --author='mbp-dsh' -1` 推导身份邮箱——本仓库没有该身份的历史提交，命令**返回空字符串**，脚本没校验就 `git -c user.email="$EMAIL" commit`，产出 `mbp-dsh <>` 的空邮箱提交；`git log --format='%ae'` 只显示空白，很容易当成"格式没对齐"放过（2026-12-27 每日维护）。同轮 `--amend --no-edit` 又只换了 committer、author 仍是空邮箱，第二次才用 `--reset-author` 修对 → 规则：推导身份后先 `test -n "$EMAIL"` 校验，**空值立即停下**，不要提交；跨仓推导要指定已知有该身份历史的仓库（`git -C <repo> log --author=…`，例如共享知识库 `cgartlab-ai-memory` 的 `identity/devices/_index.md` 对应的提交），本仓库没有该身份时不要退回全局 git 配置当 fallback；提交后 `git log -1 --format='%an <%ae>'` 自检，amend 改身份必须带 `--reset-author`
 
 ## 文案、设置与迁移
 
