@@ -63,7 +63,7 @@ export const en: Dict = {
       'settings.shortcut.userPrev': 'Previous user message (tap to jump, hold to scroll up)',
       'settings.shortcut.userNext': 'Next user message (tap to jump, hold to scroll down)',
       'settings.shortcut.scrollBottom': 'Scroll to bottom and focus input',
-      'settings.shortcut.sidebarBoard': 'Toggle narrow board (right sidebar, last width)',
+      'settings.shortcut.sidebarBoard': 'Toggle narrow board (right sidebar, 380 px)',
       'settings.shortcut.leftSidebar': 'Expand or collapse the native left sidebar',
       'settings.shortcut.panelHalf': 'Toggle medium board (right sidebar, 50%)',
       'settings.shortcut.panelFull': 'Toggle board fullscreen (right sidebar)',

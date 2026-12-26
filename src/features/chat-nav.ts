@@ -3,17 +3,17 @@ import { chatJumpState } from '../core/state';
 import { logEvent } from '../core/log';
 import { trackTimer } from '../core/lifecycle';
 import { findChatScroller, visibleChatFlow } from './chat-dom';
+import { chatFlowGroups, chatUserBubbles, chatUserRows } from '../core/dom';
 
 /** Every rendered user-instruction bubble, in document order. */
 export function collectUserMessageTargets(): HTMLElement[] {
   const flow = visibleChatFlow() || document;
   let targets: Element[] = Array.prototype.slice.call(flow.querySelectorAll('[data-slot="conversation.chat.user.content"]'));
-  if (targets.length === 0) targets = Array.prototype.slice.call(flow.querySelectorAll('[class*="_userRow"]'));
+  if (targets.length === 0) targets = chatUserRows(flow);
   if (targets.length === 0) {
-    const groups = document.querySelectorAll('[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]');
-    for (const group of groups) {
-      const bubbles = group.querySelectorAll('[data-slot="conversation.chat.user.content"], [class*="_userRow"]');
-      if (bubbles.length > 0) targets.push.apply(targets, bubbles as unknown as Element[]);
+    for (const group of chatFlowGroups()) {
+      const bubbles = chatUserBubbles(group);
+      if (bubbles.length > 0) targets.push.apply(targets, bubbles);
       else targets.push(group);
     }
   }

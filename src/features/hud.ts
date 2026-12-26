@@ -45,8 +45,6 @@ export function hudContentTop(): number {
       if (/(auto|scroll)/.test(style.overflowY) && node.getBoundingClientRect().height > 120) return node.getBoundingClientRect().top;
       node = node.parentElement;
     }
-    const scroller = document.querySelector('.an3WzG_scrollBody');
-    if (scroller) return scroller.getBoundingClientRect().top;
     const flow = document.querySelector('[data-slot="conversation.chat.flow"]');
     if (flow) {
       const rect = flow.getBoundingClientRect();
