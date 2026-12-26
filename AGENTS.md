@@ -68,7 +68,7 @@ CI（`.github/workflows/check.yml`）除此之外还会 `npm ci` 后重建并 `g
 
 ## 调试运行中的插件（本机）
 
-- **热重载**：`plugin_manager set_plugin target="include:dsh-tac" enabled=false`，再置回 `true`；桌面端 `Ctrl+R` 重新加载也会重新注册。
+- **热重载**：`plugin_manager set_plugin target="include:dsh-tac" enabled=false`，再置回 `true`；桌面端 `Ctrl+R`（macOS 上是 `⌘R`） 重新加载也会重新注册。
 - **看日志**：插件自带的「设置 → 日志与排查」就是真相来源（级别调到「常规」才看得到 info）。桌面版可从 `%APPDATA%\@deepseek-ai\dsh-desktop\Local Storage\leveldb` 里读出最近一次 `entries` 数组。
 - **`Alt+W` 排查**按 scope 分三条：`shortcut`（键到没到、被谁挡）、`sidebar`（走哪条接口、是否真的生效）、`hud`（贴边收起 / 复位），三条拼起来能重建一次按键的全过程。
 - **真机冒烟**：`npm run live-check -- --url=http://127.0.0.1:<端口>/?token=<令牌>` 对着一个**临时实例**用 headless Chromium 量真实矩形、读插件日志，15 条断言覆盖：挂载、看板 380 / 840 / 全屏的开合、HUD 让位与复位、命令面板、控制台 0 error、`panelFlag` 与 `close-concealed` 日志字段。宿主升级后（`defaults read "/Applications/DeepSeek Harness.app/Contents/Info.plist" CFBundleShortVersionString` 看当前版本）先跑它，再更新 README 的「已验证版本」。需要 Node ≥ 22 与 playwright 的 `chromium_headless_shell`（可用 `--chrome=<路径>` 或 `CHROME_PATH` 指定）；`--verbose` 打印原始测量与日志尾部；全屏看板的截图固定写到 `<tmpdir>/dsh-live-check-board.png` 并在结尾打印路径，`--keep` 另外保留 headless 浏览器的临时 profile 目录（默认跑完即删）。

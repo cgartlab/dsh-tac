@@ -757,7 +757,6 @@ export function Palette(props: PaletteProps): unknown {
 
   const blur = Math.min(32, Math.max(6, Number(config.palette.blur) || 15));
   const backdropStyle = {
-    background: 'rgba(8,10,14,.20)',
     backdropFilter: 'blur(' + blur + 'px) saturate(1.35)',
     WebkitBackdropFilter: 'blur(' + blur + 'px) saturate(1.35)'
   };

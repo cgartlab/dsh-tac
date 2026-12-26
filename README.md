@@ -235,7 +235,7 @@ This applies to both install options. Check in this order:
 
 ### Where the plugin's own settings live
 
-At the bottom of the DSH sidebar, **`⋯ More` → `Settings`** (or `Ctrl+,`), then pick
+At the bottom of the DSH sidebar, **`⋯ More` → `Settings`** (or `Ctrl+,` (`⌘,` on macOS)), then pick
 **"项目看板设置"** in the left-hand list. Everything is there: all shortcuts, floating-list
 behaviour, the board's default view, the GitHub data source and the log level.
 
@@ -261,7 +261,7 @@ npm install        # first time only
 npm run build      # src/ → client.js + index.js
 ```
 
-Then disable and re-enable the plugin under **Settings → Plugins**, or press `Ctrl+R`.
+Then disable and re-enable the plugin under **Settings → Plugins**, or press `Ctrl+R` (`⌘R` on macOS).
 The built artifacts are committed; `npm run check` verifies they match the sources.
 
 ### Uninstall

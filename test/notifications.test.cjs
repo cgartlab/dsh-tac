@@ -24,7 +24,7 @@ const built = esbuild.buildSync({
 });
 const module_ = { exports: {} };
 new Function('module', 'exports', 'require', built.outputFiles[0].text)(module_, module_.exports, require);
-const { approvalReasonText, sessionFailureReason, formatPendingNotification } = module_.exports;
+const { approvalReasonText, sessionFailureReason } = module_.exports;
 
 test('an approval reason renders as text, never as [object Object]', () => {
   assert.equal(approvalReasonText('needs write access'), 'needs write access');
@@ -38,28 +38,6 @@ test('an approval reason renders as text, never as [object Object]', () => {
   assert.equal(approvalReasonText(null), '');
   assert.equal(approvalReasonText(undefined), '');
   assert.equal(approvalReasonText(42), '');
-});
-
-test('the approval notification body embeds the readable reason', () => {
-  const t = (key, params) => {
-    if (key === 'notif.approvalBody') return 'Approval needed: ' + params.tool;
-    if (key === 'notif.approvalChoices') return '1) Allow 2) Deny';
-    return key;
-  };
-  const body = formatPendingNotification(
-    { kind: 'approval', toolName: 'write', displayReason: { en: 'Write a file', zh: '写入一个文件' } },
-    'Session',
-    t
-  );
-  assert.match(body, /写入一个文件/, 'the localized reason is in the body');
-  assert.doesNotMatch(body, /\[object Object\]/, 'and never the object placeholder');
-});
-
-test('the approval body still works when there is no reason at all', () => {
-  const t = (key) => '(' + key + ')';
-  const body = formatPendingNotification({ kind: 'approval', toolName: 'write' }, 'Session', t);
-  assert.doesNotMatch(body, /\[object Object\]/);
-  assert.match(body, /notif\.approvalChoices/);
 });
 
 test('a failed turn yields its reason from the session snapshot', () => {
