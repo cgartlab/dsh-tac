@@ -3,6 +3,7 @@
  * Agent-preset roster. Both are small observable sources so components can subscribe.
  */
 import type { Disposable, HostContext } from '../host';
+import { logEvent } from './log';
 
 export interface ObservableSnapshot<T> {
   getSnapshot(): T;
@@ -91,10 +92,14 @@ export function createScheduleSource(ctx: HostContext): { source: ObservableSnap
         }
         publish({ status: 'ready', activeSessionIds: active });
       } else {
-        publish({ status: 'error', activeSessionIds: source.getSnapshot().activeSessionIds });
+        if (source.getSnapshot().status !== 'error') logEvent('warn', 'schedule', 'catalog-failed');
+        publish({ status: 'error', activeSessionIds: new Set<string>() });
       }
     } catch (error) {
-      if (!disposed && current === epoch) publish({ status: 'error', activeSessionIds: source.getSnapshot().activeSessionIds });
+      if (!disposed && current === epoch) {
+        if (source.getSnapshot().status !== 'error') logEvent('warn', 'schedule', 'catalog-failed', { error: String(error) });
+        publish({ status: 'error', activeSessionIds: new Set<string>() });
+      }
     }
   };
   const disposers: Disposable[] = [];
@@ -143,10 +148,16 @@ export function createPresetSource(ctx: HostContext): { source: ObservableSnapsh
         }
         publish({ status: 'ready', names: names });
       } else {
-        publish({ status: 'error', names: source.getSnapshot().names });
+        {
+          if (source.getSnapshot().status !== 'error') logEvent('warn', 'schedule', 'preset-catalog-failed');
+          publish({ status: 'error', names: {} });
+        }
       }
     } catch (error) {
-      if (!disposed && current === epoch) publish({ status: 'error', names: source.getSnapshot().names });
+      if (!disposed && current === epoch) {
+        if (source.getSnapshot().status !== 'error') logEvent('warn', 'schedule', 'preset-catalog-failed', { error: String(error) });
+        publish({ status: 'error', names: {} });
+      }
     }
   };
   const disposers: Disposable[] = [];

@@ -196,7 +196,7 @@ dsh plugin --profile desktop add github:cgartlab/dsh-tac
 
 ### 插件的设置在哪儿
 
-DSH 左侧栏最底部点 **`⋯ 更多` → `设置`**（快捷键 `Ctrl+,`），再点左侧导航里的
+DSH 左侧栏最底部点 **`⋯ 更多` → `设置`**（快捷键 `Ctrl+,`（macOS 上是 `⌘,`）），再点左侧导航里的
 **「项目看板设置」**。那里能改全部快捷键、悬浮列表行为、看板默认视图、GitHub 数据源
 和日志级别。
 
@@ -222,7 +222,7 @@ npm install        # 只需第一次
 npm run build      # src/ → client.js + index.js
 ```
 
-然后在 DSH 里把插件**禁用再启用**一次（设置 → 插件 → `dsh-tac`），或按 `Ctrl+R` 重新加载窗口。
+然后在 DSH 里把插件**禁用再启用**一次（设置 → 插件 → `dsh-tac`），或按 `Ctrl+R`（macOS 上是 `⌘R`） 重新加载窗口。
 构建产物是提交进仓库的，`npm run check` 会校验产物与源码一致。
 
 ### 卸载

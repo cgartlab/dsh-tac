@@ -229,33 +229,6 @@ export interface PendingInteraction {
   questions?: PendingQuestion[];
 }
 
-/** Full question text plus every option, or the approval reason and choices. */
-export function formatPendingNotification(pending: PendingInteraction | null | undefined, title: string, t: Translate): string {
-  if (!pending) return '';
-  if (pending.kind === 'approval') {
-    const reason = approvalReasonText(pending.displayReason) || approvalReasonText(pending.reason);
-    return (
-      t('notif.approvalBody', { title: title, tool: pending.toolName || '' }) +
-      (reason ? '\n' + reason : '') +
-      '\n' +
-      t('notif.approvalChoices')
-    );
-  }
-  const questions = Array.isArray(pending.questions) ? pending.questions : [];
-  const blocks = questions.map((question, index) => {
-    const head = (questions.length > 1 ? String(index + 1) + '. ' : '') + String(question.question || '');
-    const options = (Array.isArray(question.options) ? question.options : [])
-      .map(
-        (option, optionIndex) =>
-          '  ' + String(optionIndex + 1) + ') ' + String(option.label || '') + (option.description ? ' — ' + String(option.description) : '')
-      )
-      .join('\n');
-    return options ? head + '\n' + options : head;
-  });
-  const multi = questions.some((question) => question.multiSelect === true) ? '\n' + t('notif.multiSelect') : '';
-  return t('notif.pendingPrefix', { title: title }) + (blocks.length > 0 ? '\n' + blocks.join('\n\n') : '') + multi;
-}
-
 export interface NotifyPayload {
   tone: string;
   title: string;
@@ -351,7 +324,8 @@ export function NotificationWatcher(props: NotificationWatcherProps): unknown {
         return;
       }
       if (prev.status && prev.status.running === true && cur.status && cur.status.running !== true && !curPending) {
-        /* The host clears unning before the turn-error row mounts, so a failed turn used to
+        /* The host clears 
+unning before the turn-error row mounts, so a failed turn used to
            be announced as a completion. Ask for the failure text; only a clean run is a success. */
         const failure = typeof props.failureOf === 'function' ? props.failureOf(sessionId) : '';
         if (failure) {

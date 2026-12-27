@@ -50,6 +50,6 @@ data = open(ldb_path, "rb").read().decode("utf-16-le", errors="ignore")
 ```
 
 看到 `init plugin ready` 的数据里带 `shortcuts/hud/board`，以及 `board:toggle` 带 `shown/width`，
-说明窗口里跑的是新代码；两者都没有就是不匹配——先让窗口重载（`Ctrl+R` 或
+说明窗口里跑的是新代码；两者都没有就是不匹配——先让窗口重载（`Ctrl+R`（macOS 上是 `⌘R`） 或
 `plugin_manager set_plugin target="include:dsh-tac" enabled=false/true`），再验证功能。
 只验证自己开的 web 会话不能代替这一步。

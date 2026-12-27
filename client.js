@@ -370,10 +370,14 @@
           }
           publish({ status: "ready", activeSessionIds: active });
         } else {
-          publish({ status: "error", activeSessionIds: source.getSnapshot().activeSessionIds });
+          if (source.getSnapshot().status !== "error") logEvent("warn", "schedule", "catalog-failed");
+          publish({ status: "error", activeSessionIds: /* @__PURE__ */ new Set() });
         }
       } catch (error) {
-        if (!disposed2 && current === epoch) publish({ status: "error", activeSessionIds: source.getSnapshot().activeSessionIds });
+        if (!disposed2 && current === epoch) {
+          if (source.getSnapshot().status !== "error") logEvent("warn", "schedule", "catalog-failed", { error: String(error) });
+          publish({ status: "error", activeSessionIds: /* @__PURE__ */ new Set() });
+        }
       }
     };
     const disposers = [];
@@ -421,10 +425,16 @@
           }
           publish({ status: "ready", names });
         } else {
-          publish({ status: "error", names: source.getSnapshot().names });
+          {
+            if (source.getSnapshot().status !== "error") logEvent("warn", "schedule", "preset-catalog-failed");
+            publish({ status: "error", names: {} });
+          }
         }
       } catch (error) {
-        if (!disposed2 && current === epoch) publish({ status: "error", names: source.getSnapshot().names });
+        if (!disposed2 && current === epoch) {
+          if (source.getSnapshot().status !== "error") logEvent("warn", "schedule", "preset-catalog-failed", { error: String(error) });
+          publish({ status: "error", names: {} });
+        }
       }
     };
     const disposers = [];
@@ -1690,7 +1700,7 @@
     ".pbx-capStat.live .pbx-liveDot{background:var(--dsw-alias-brand-primary);animation:pbxDotPulse 1.6s var(--pbx-ease-breathe) infinite}",
     ".pbx-capDot{width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-state-warn-primary);flex:none}",
     ".pbx-capBoard{display:inline-flex;align-items:center;gap:5px;padding-left:8px;border-left:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}",
-    ".pbx-paletteBackdrop{position:fixed;inset:0;z-index:1300;background:rgba(8,10,14,.20);backdrop-filter:blur(15px) saturate(1.35);-webkit-backdrop-filter:blur(15px) saturate(1.35);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;pointer-events:auto;animation:pbxBackdropIn var(--pbx-dur-medium) var(--pbx-ease-decelerate) both}",
+    ".pbx-paletteBackdrop{position:fixed;inset:0;z-index:1300;background:var(--dsw-alias-bg-mask-2);backdrop-filter:blur(15px) saturate(1.35);-webkit-backdrop-filter:blur(15px) saturate(1.35);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;pointer-events:auto;animation:pbxBackdropIn var(--pbx-dur-medium) var(--pbx-ease-decelerate) both}",
     ".pbx-palette{width:min(700px,92vw);max-height:72vh;display:flex;flex-direction:column;background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-overlay) 74%,transparent),color-mix(in srgb,var(--dsw-alias-bg-overlay) 56%,transparent));backdrop-filter:blur(26px) saturate(1.55);-webkit-backdrop-filter:blur(26px) saturate(1.55);border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 62%,rgba(255,255,255,.26));border-radius:16px;box-shadow:0 28px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.09);overflow:hidden;animation:pbxPaletteIn var(--pbx-dur-large) var(--pbx-ease-emphasized) both}",
     ".pbx-paletteHead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary)}",
     ".pbx-paletteInput{flex:1;border:none;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:15px;line-height:22px;outline:none}",
@@ -1795,7 +1805,7 @@
     ".pbx-responsive>.pbx-root{flex:1;min-height:0}",
     ".pbx-headerRight{display:flex;align-items:center;gap:10px;flex-wrap:wrap}",
     ".pbx-headerClose{display:inline-flex;align-items:center;gap:5px;flex:none;padding:0 10px;height:28px;font-size:12.5px}",
-    ".pbx-renameBackdrop{position:fixed;inset:0;z-index:1300;display:flex;justify-content:center;align-items:flex-start;padding-top:16vh;background:rgba(8,10,14,.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:auto;animation:pbxBackdropIn var(--pbx-dur-medium) var(--pbx-ease-decelerate) both}",
+    ".pbx-renameBackdrop{position:fixed;inset:0;z-index:1300;display:flex;justify-content:center;align-items:flex-start;padding-top:16vh;background:var(--dsw-alias-bg-mask-1);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:auto;animation:pbxBackdropIn var(--pbx-dur-medium) var(--pbx-ease-decelerate) both}",
     ".pbx-renameCard{width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-xl);box-shadow:0 24px 64px rgba(0,0,0,.32);padding:18px;display:flex;flex-direction:column;gap:7px;animation:pbxPaletteIn var(--pbx-dur-large) var(--pbx-ease-emphasized) both}",
     ".pbx-renameTitle{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary);margin-bottom:2px}",
     ".pbx-renameLabel{font-size:12px;color:var(--dsw-alias-label-secondary)}",
@@ -2158,12 +2168,8 @@
     "notif.completeBody": 'Session "{title}" finished',
     "notif.questionTitle": "Waiting for your answer",
     "notif.approvalTitle": "Permission request",
-    "notif.pendingPrefix": 'Session "{title}"',
-    "notif.approvalBody": 'Session "{title}" requests permission for "{tool}"',
-    "notif.approvalChoices": "Choose Allow or Deny in the app",
     "notif.pendingSimple": '"{title}" has a question for you — click to open',
     "notif.approvalSimple": '"{title}" needs your permission — click to open',
-    "notif.multiSelect": "(multiple selection allowed)",
     "notif.openHint": "Click to open the session",
     "notif.dismiss": "Dismiss notification",
     "settings.shortcutHints": "Show shortcut hints",
@@ -2461,12 +2467,8 @@
     "notif.completeBody": "会话「{title}」已完成",
     "notif.questionTitle": "等待回答",
     "notif.approvalTitle": "权限请求",
-    "notif.pendingPrefix": "会话「{title}」",
-    "notif.approvalBody": "会话「{title}」请求使用「{tool}」权限",
-    "notif.approvalChoices": "请在应用内选择：允许 / 拒绝",
     "notif.pendingSimple": "「{title}」有问题需要你回答，点击打开即可",
     "notif.approvalSimple": "「{title}」有权限请求需要你确认，点击打开即可",
-    "notif.multiSelect": "（可多选）",
     "notif.openHint": "点击打开会话",
     "notif.dismiss": "关闭通知",
     "settings.shortcutHints": "显示快捷键提示",
@@ -5091,7 +5093,6 @@
     });
     const blur = Math.min(32, Math.max(6, Number(config.palette.blur) || 15));
     const backdropStyle = {
-      background: "rgba(8,10,14,.20)",
       backdropFilter: "blur(" + blur + "px) saturate(1.35)",
       WebkitBackdropFilter: "blur(" + blur + "px) saturate(1.35)"
     };
