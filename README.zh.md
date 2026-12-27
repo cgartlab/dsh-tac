@@ -91,17 +91,18 @@
 
 ## 环境要求
 
-- **DSH 适配范围：`>=0.2.2-rc.3 <0.4.0-0`**（含预发布版本，已在 `package.json` 的 `engines.dsh` 声明）。
-  低于 `0.2.2-rc.3` 或 `0.4.0` 及以上的宿主，安装时会被 DSH 以 `incompatible-version` 拦下并提示所需范围，
+- **DSH 适配范围：`>=0.2.2-rc.3 <0.5.0-0`**（含预发布版本，已在 `package.json` 的 `engines.dsh` 声明）。
+  低于 `0.2.2-rc.3` 或 `0.5.0` 及以上的宿主，安装时会被 DSH 以 `incompatible-version` 拦下并提示所需范围，
   不会装上一个明知不兼容的插件。
 - 支持客户端插件的 DeepSeek Harness 构建，并带有 `dsh-client-ui-sidebar`、
   `dsh-client-ui-workspace`、`dsh-client-ui-session` 客户端包。
 - Node.js 18+ 仅用于仓库检查；插件本身由 Harness 加载。
 
-**已验证的版本**：DSH `0.3.0-rc.5`（macOS 桌面版与 Web UI）。0.6.6 适配了 0.3 的标签页式右侧
+**已验证的版本**：DSH `0.4.0-rc.1`（macOS 桌面版与 Web UI）。0.6.11 把适配范围放宽到 0.4，并跟上它
+改名的 Cordis 关联服务键（`remote:session`、`remote:schedule`、`remote:agentPresets`）。0.6.6 适配了 0.3 的标签页式右侧
 停靠栏——「右栏是否展开」的标记搬到了 frame 的 `data-rightbar-collapsed`，收栏后隐藏看板内容
 也从告警变回正常收尾；0.6.7 让悬浮列表在看板打开时自动让位。停靠栏、三种尺寸的看板、悬浮列表
-让位与命令面板都在 0.3.0-rc.5 上重新过了一遍，控制台没有报错。老形状仍走回落路径：0.2.x 的
+让位与命令面板都在 0.4.0-rc.1 上重新过了一遍，控制台没有报错。老形状仍走回落路径：0.2.x 的
 frame 级右侧栏（`layout.openRightbar` / `closeRightbar`）与任务的 `target.sessionId` 记录都
 照旧读取，0.2.2-rc.3 宿主不受影响。DSH 处于开发者预览期，插件用到的都是公开客户端服务，但上游
 若有破坏性改动仍可能需要更新；遇到问题请附上 DSH 版本开 issue。
@@ -295,7 +296,7 @@ npm test               # bundle 加载测试 + 快捷键回归
 | 一行价值 | 给 DeepSeek Harness 加上键盘优先的项目看板、悬浮会话列表与命令面板，一眼看全所有会话与项目。 |
 | 分类 | DSH 客户端插件 · 效率 / 项目管理（GitHub topic `dsh-plugin`，`package.json` 的 `keywords`）。 |
 | 安装命令 | `dsh plugin --profile <profile> add dsh-tac`，或在 DSH 界面点「+ 添加插件」；完整步骤见上方**「安装」**。 |
-| 兼容性 | DSH 适配范围 `>=0.2.2-rc.3 <0.4.0-0`（`engines.dsh`）；已在 `0.3.0-rc.5` 验证（macOS 桌面版与 Web UI），0.2.x 走回落路径；Node 18+ 仅用于仓库自检，见**「环境要求」**。 |
+| 兼容性 | DSH 适配范围 `>=0.2.2-rc.3 <0.5.0-0`（`engines.dsh`）；已在 `0.4.0-rc.1` 验证（macOS 桌面版与 Web UI），0.2.x 走回落路径；Node 18+ 仅用于仓库自检，见**「环境要求」**。 |
 | 许可证 | `CC-BY-NC-SA-4.0` —— `package.json` 的 `license`、页首徽章与下方**「协议」**。 |
 | 截图 | `docs/screenshots/board.png`、`hud.png`、`palette.png`，三张都已嵌在本页上方；抓图要求与新鲜度规则见 [docs/screenshots.md](docs/screenshots.md)，由 `npm run check` 校验。 |
 | 权限与数据 | 见上方**「权限与数据」**：只读会话列表与状态，可选 GitHub API 与系统通知，不读会话内容、不上传。 |

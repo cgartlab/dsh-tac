@@ -33,7 +33,7 @@ import { SettingsPage } from './features/settings';
 import { NotificationDock, NotificationWatcher, ToastStack, sessionFailureReason, showSystemNotification } from './features/notifications';
 import { BoardSessionGuard, type BoardState } from './features/guard';
 
-export const INJECT = ['slots', 'locale', 'uiWorkspace', 'remote', 'remote.session', 'remote.schedule', 'remote.agentPresets', 'sidebarRight', 'sidebarRightTabs', 'layout'];
+export const INJECT = ['slots', 'locale', 'uiWorkspace', 'remote', 'remote:session', 'remote:schedule', 'remote:agentPresets', 'sidebarRight', 'sidebarRightTabs', 'layout'];
 
 /**
  * `INJECT` lists what the module cannot run without: a missing entry keeps it inactive in

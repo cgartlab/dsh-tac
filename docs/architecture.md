@@ -34,9 +34,12 @@ window.__ModuleLoader__.load({
 ```
 
 The factory returns `{ inject, apply }`. `inject` lists the client services the plugin
-needs (`slots`, `locale`, `uiWorkspace`, `remote`, `remote.session`, `remote.schedule`,
-`remote.agentPresets`, `sidebarRight`, `sidebarRightTabs`, `layout`); `apply(ctx)` wires
-dictionaries, styles and slot registrations.
+needs (`slots`, `locale`, `uiWorkspace`, `remote`, `remote:session`, `remote:schedule`,
+`remote:agentPresets`, `sidebarRight`, `sidebarRightTabs`, `layout`); `apply(ctx)` wires
+dictionaries, styles and slot registrations. Since DSH 0.4 associated service keys use `:`
+instead of `.` (`remote:<namespace>`); property access stays dotted (`ctx.remote.session`), and
+the old dotted inject keys still load through a silent compatibility shim that a later release
+removes.
 
 ## Slots used
 

@@ -42,6 +42,10 @@
     {
       "path": "docs/screenshots/palette.png",
       "reason": "Captured against 0.6.0; no release since then changes the depicted palette surface (the HUD timer wording changed in 0.6.9 and hud.png was re-captured against 0.6.10)."
+    },
+    {
+      "path": "docs/screenshots/hud.png",
+      "reason": "Captured against 0.6.10; 0.6.11 only widens the supported DSH range to 0.4 and renames the Cordis associated service keys — the HUD surface is unchanged."
     }
   ]
 }

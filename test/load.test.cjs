@@ -130,7 +130,7 @@ function createContext(window, document) {
 test('client bundle loads and mounts against stubbed host services', () => {
   const { module, window, document } = loadModule();
   assert.ok(Array.isArray(module.inject), 'module declares inject list');
-  for (const service of ['slots', 'locale', 'remote', 'remote.session', 'sidebarRight', 'layout']) {
+  for (const service of ['slots', 'locale', 'remote', 'remote:session', 'sidebarRight', 'layout']) {
     assert.ok(module.inject.includes(service), 'inject list includes ' + service);
   }
 
