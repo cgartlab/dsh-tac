@@ -1,4 +1,4 @@
-/*! dsh-tac 0.6.10 — generated from src/ by scripts/build.mjs; do not edit */
+/*! dsh-tac 0.6.11 — generated from src/ by scripts/build.mjs; do not edit */
 "use strict";
 (() => {
   // src/constants.ts
@@ -7511,7 +7511,7 @@
   }
 
   // src/apply.ts
-  var INJECT = ["slots", "locale", "uiWorkspace", "remote", "remote.session", "remote.schedule", "remote.agentPresets", "sidebarRight", "sidebarRightTabs", "layout"];
+  var INJECT = ["slots", "locale", "uiWorkspace", "remote", "remote:session", "remote:schedule", "remote:agentPresets", "sidebarRight", "sidebarRightTabs", "layout"];
   var optionalService = (ctx, name) => {
     try {
       const direct = ctx[name];
