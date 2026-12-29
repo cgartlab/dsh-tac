@@ -44,6 +44,8 @@ export const en: Dict = {
       'hud.groupSession': 'Session', 'hud.groupMessage': 'Instruction', 'hud.prevInstruction': 'Previous', 'hud.nextInstruction': 'Next', 'hud.toBottom': 'Bottom', 'hud.auto': 'Auto',
       'hud.archive': 'Archive session',
       'hud.archiveUnavailable': 'This DSH client exposes no archive entry point; use the session actions dialog instead.',
+      'hud.hideOnce': 'Hide for now (returns when the sidebar closes)', 'hud.hideForever': 'Hide permanently (turn off)',
+      'hud.hideHint': 'Hide the floating list', 'hud.dropToHide': 'Release to hide for now', 'hud.tuckHint': 'Expand the floating session list',
       'palette.archived': 'Archived',
       'palette.archivedOnly': 'Archived only',
       'palette.archivedOnlyHint': 'Show archived sessions only; click again for all',

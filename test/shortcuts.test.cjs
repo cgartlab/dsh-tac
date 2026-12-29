@@ -303,6 +303,7 @@ function createVirtualDocument() {
     },
     allRoots() {
       const roots = extraRoots.slice();
+      roots.push(doc.body);
       for (const node of componentRoots.values()) if (node) roots.push(node);
       return roots;
     },
@@ -3342,7 +3343,9 @@ test('a moved floating list docks next to the sidebar and returns to its own spo
   harness.runTimers(); // the 80 ms dock position and the 320 ms follow-up
   hud.render();
   assert.equal(/collapsed/.test(hud.node.className), true, 'the list collapses while docked');
-  assert.equal(hud.node.style.left, '288px', 'the pill hugs the sidebar column edge');
+    assert.equal(hud.node.style.left, '280px', 'the tab is tucked flush against the sidebar column edge');
+    assert.equal(hud.node.style.top, '660px', 'near the lower part of the sidebar');
+    assert.equal(/tucked/.test(hud.node.className), true, 'only a slim edge and a hint show');
 
   // Closing the sidebar returns the list to the user own position and expanded state.
   frame.style.gridTemplateColumns = closed;
@@ -3398,7 +3401,7 @@ test('board shortcuts do not disturb a docked floating list', () => {
   harness.runTimers();
   hud.render();
   assert.equal(/collapsed/.test(hud.node.className), true, 'the list is docked and collapsed');
-  assert.equal(hud.node.style.left, '288px', 'the pill sits beside the sidebar');
+    assert.equal(hud.node.style.left, '280px', 'the tab is tucked against the sidebar');
 
   const logs = harness.registrations.find((item) => item.spec.id === 'project-board-settings').spec.inject().hooks.logs;
   const dockCount = () => logs.getSnapshot().entries.filter((entry) => entry.scope === 'hud' && entry.message === 'dock').length;
@@ -3413,7 +3416,7 @@ test('board shortcuts do not disturb a docked floating list', () => {
   hud.render();
   assert.deepEqual(harness.spies.toggleBoard, ['narrow'], 'the board shortcut still opens the pane');
   assert.equal(/collapsed/.test(hud.node.className), true, 'the docked pill stays collapsed');
-  assert.equal(hud.node.style.left, '288px', 'the docked position is untouched by the board shortcut');
+    assert.equal(hud.node.style.left, '280px', 'the docked position is untouched by the board shortcut');
   assert.equal(dockCount(), docked, 'the board shortcut does not dock the list again');
 
   harness.doc.__removeRoot(frame);
@@ -3934,7 +3937,7 @@ test('the same board key closes each mode it opened', () => {
   harness.pressCombo('alt+KeyN');
   assert.equal(state.expanded, false, 'the same key closes the narrow pane');
 });
-test('a floating list at its default anchor only collapses when the sidebar opens', () => {
+test('a floating list at its default anchor tucks into the sidebar when it opens', () => {
   const harness = createHarness();
   const closed = '0px minmax(400px, 1fr) minmax(0px, 800px)';
   const opened = '280px minmax(400px, 1fr) minmax(0px, 800px)';
@@ -3958,8 +3961,9 @@ test('a floating list at its default anchor only collapses when the sidebar open
   hud.render();
 
   assert.equal(/collapsed/.test(hud.node.className), true, 'it collapses while the sidebar is open');
-  assert.equal(hud.node.style.left, undefined, 'but keeps its anchor instead of jumping across the screen');
-  assert.ok(/default/.test(hud.node.className), 'and still reports the default anchor');
+  assert.equal(hud.node.style.left, '280px', 'and tucks flush against the sidebar edge');
+  assert.equal(hud.node.style.top, '660px', 'at the lower part of the sidebar');
+  assert.ok(/tucked/.test(hud.node.className), 'as a narrow hint tab');
 
   harness.doc.__removeRoot(frame);
 });
@@ -3990,7 +3994,8 @@ test('the floating list yields to the board column and returns to its anchor', (
     }
   };
   settle();
-  assert.ok(/default/.test(hud.node.className), 'the list starts on its default anchor');
+  assert.ok(/tucked/.test(hud.node.className), 'the list starts tucked into the open sidebar');
+  assert.equal(hud.node.style.left, '280px', 'at the sidebar right edge');
 
   rightWidth = 380;
   settle();
@@ -3999,8 +4004,8 @@ test('the floating list yields to the board column and returns to its anchor', (
 
   rightWidth = 0;
   settle();
-  assert.ok(/default/.test(hud.node.className), 'closing the board puts the pill back on its anchor');
-  assert.equal(hud.node.style.left, undefined, 'and drops the explicit position again');
+  assert.ok(/tucked/.test(hud.node.className), 'closing the board returns to the sidebar tuck');
+  assert.equal(hud.node.style.left, '280px', 'back at the sidebar right edge');
 
   harness.doc.__removeRoot(frame);
 });
@@ -4103,7 +4108,7 @@ test('closing the sidebar with Alt+W restores a docked pill', () => {
   harness.runTimers();
   hud.render();
   assert.equal(/collapsed/.test(hud.node.className), true, 'the pill is docked while the sidebar is open');
-  assert.equal(hud.node.style.left, '288px', 'beside the sidebar column');
+    assert.equal(hud.node.style.left, '280px', 'tucked against the sidebar column');
 
   // Alt+W closes the sidebar; the host flips the frame and the dock must restore the list.
   harness.services.layout.toggleSidebar = () => setSidebar(false);
@@ -4356,6 +4361,122 @@ test('a host without an archive API still tells the user', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   assert.equal(notices.length, 1, 'the click is never swallowed without a word');
+});
+
+/* --------------------------------- tucked edge tab, drop-to-hide, hide menu */
+
+function mountSidebarHud(harness) {
+  const closed = '0px minmax(400px, 1fr) minmax(0px, 800px)';
+  const opened = '280px minmax(400px, 1fr) minmax(0px, 800px)';
+  const frame = new VirtualNode('div', { className: 'AppFrame_frame', style: { gridTemplateColumns: closed }, 'data-sidebar-collapsed': 'true' }, [], harness.doc);
+  frame.attributes.style = 'grid-template-columns: ' + closed;
+  const column = new VirtualNode('div', { class: '_sidebarCol' }, [], harness.doc);
+  column.getBoundingClientRect = () => ({ width: 280, height: 800, top: 0, left: 0, right: 280, bottom: 800 });
+  frame.appendChild(column);
+  harness.doc.__addRoot(frame);
+  const hud = harness.mountHud('hud');
+  const settle = () => {
+    harness.runIntervals();
+    hud.render();
+    harness.runTimers();
+    hud.render();
+  };
+  return {
+    hud,
+    frame,
+    openSidebar() {
+      frame.style.gridTemplateColumns = opened;
+      frame.attributes.style = 'grid-template-columns: ' + opened;
+      frame.removeAttribute('data-sidebar-collapsed');
+      settle();
+    },
+    closeSidebar() {
+      frame.style.gridTemplateColumns = closed;
+      frame.attributes.style = 'grid-template-columns: ' + closed;
+      frame.setAttribute('data-sidebar-collapsed', 'true');
+      settle();
+    }
+  };
+}
+
+test('dropping the floating list on the bottom-left target hides it for now and closing the sidebar restores it', () => {
+  const harness = createHarness();
+  const { hud, openSidebar, closeSidebar } = mountSidebarHud(harness);
+  openSidebar();
+  const box = harness.doc.querySelector('.pbx-hud');
+  box.getBoundingClientRect = () => ({ width: 120, height: 40, top: 660, left: 280, right: 400, bottom: 700 });
+  box.offsetWidth = 120;
+  box.offsetHeight = 40;
+
+  box.props.onPointerDown({ button: 0, clientX: 300, clientY: 680, target: box, currentTarget: box, preventDefault() {}, stopPropagation() {} });
+  hud.render();
+  const zone = harness.doc.querySelector('.pbx-hudDropZone');
+  assert.ok(zone, 'a quiet drop target appears while dragging');
+
+  const cx = Number(String(zone.style.left).replace('px', '')) + 40;
+  const cy = Number(String(zone.style.top).replace('px', '')) + 40;
+  harness.window.dispatchEvent({ type: 'pointermove', clientX: cx, clientY: cy, bubbles: true });
+  hud.render();
+  assert.ok(/armed/.test(harness.doc.querySelector('.pbx-hudDropZone').className), 'it lights up when the pointer is over it');
+  harness.window.dispatchEvent({ type: 'pointerup', bubbles: true });
+  hud.render();
+
+  assert.equal(harness.doc.querySelector('.pbx-hud'), null, 'the list disappears on release with no extra click');
+  assert.equal(harness.window.localStorage.getItem('pbx.hud.pos'), null, 'the hidden position is not saved');
+
+  closeSidebar();
+  assert.ok(harness.doc.querySelector('.pbx-hud'), 'closing the native sidebar brings it back');
+});
+
+test('right-clicking the tucked tab offers hide-for-now and hide-permanently', () => {
+  const harness = createHarness();
+  const { hud, openSidebar, closeSidebar } = mountSidebarHud(harness);
+  openSidebar();
+  const tab = harness.doc.querySelector('.pbx-hud');
+  assert.ok(/tucked/.test(tab.className), 'the tab is tucked into the sidebar');
+
+  tab.props.onContextMenu({ preventDefault() {}, stopPropagation() {} });
+  hud.render();
+  const menu = harness.doc.querySelector('.pbx-hudHideMenu');
+  assert.ok(menu, 'a small menu opens');
+  const options = menu.querySelectorAll('button');
+  assert.equal(options.length, 2, 'both hide choices are offered');
+  options[0].onclick();
+  hud.render();
+  assert.equal(harness.doc.querySelector('.pbx-hud'), null, 'hide-for-now removes the list');
+  assert.equal(harness.settingsStore.getSnapshot().hud.enabled, true, 'the setting stays on');
+
+  closeSidebar();
+  assert.ok(harness.doc.querySelector('.pbx-hud'), 'and it returns when the sidebar closes');
+
+  openSidebar();
+  harness.doc.querySelector('.pbx-hud').props.onContextMenu({ preventDefault() {}, stopPropagation() {} });
+  hud.render();
+  harness.doc.querySelector('.pbx-hudHideMenu').querySelectorAll('button')[1].onclick();
+  hud.render();
+  assert.equal(harness.settingsStore.getSnapshot().hud.enabled, false, 'hide-permanently turns off the feature in settings');
+});
+
+test('the hover × on the pill opens the same hide menu and Alt+E restores a temporary hide', () => {
+  const harness = createHarness();
+  const hud = harness.mountHud('hud');
+  harness.pressCombo('alt+KeyE');
+  harness.runTimers();
+  hud.render();
+  const pill = harness.doc.querySelector('.pbx-hud');
+  pill.querySelectorAll('.pbx-hudHide')[0].props.onClick({ preventDefault() {}, stopPropagation() {} });
+  hud.render();
+  assert.ok(harness.doc.querySelector('.pbx-hudHideMenu'), 'the × opens the two-option menu');
+  harness.doc.querySelector('.pbx-hudHideMenu').querySelectorAll('button')[0].onclick();
+  hud.render();
+  assert.equal(harness.doc.querySelector('.pbx-hud'), null, 'the list is hidden');
+
+  harness.resetState();
+  harness.clearSpies();
+  harness.pressCombo('alt+KeyE');
+  harness.runTimers();
+  hud.render();
+  assert.ok(harness.doc.querySelector('.pbx-hud'), 'Alt+E brings it back without waiting for a layout change');
 });
 
 test('the floating list says what the running timer counts', () => {

@@ -282,6 +282,25 @@ export const CSS: string = [
       '.pbx-hudPillLabel{font-size:11px;letter-spacing:.01em;color:var(--dsw-alias-label-secondary)}',
       '.pbx-hud.collapsed:hover{transform:translateY(-1px)}',
       '.pbx-hud.collapsed:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      /* Tucked tab at the lower-right edge of the native session list: only a slim edge and a
+         status dot show until hovered, then it grows into the familiar pill. */
+      '.pbx-hud.tucked{width:14px;height:64px;padding:0;border-radius:8px 0 0 8px;flex-direction:column;gap:6px;overflow:hidden}',
+      '.pbx-hud.tucked:hover{width:auto;height:auto;padding:6px 12px 6px 10px;border-radius:999px;flex-direction:row;gap:7px;overflow:visible;transform:none}',
+      '.pbx-hud.tucked .pbx-hudPillIcon{width:10px;height:10px;border-radius:999px}',
+      '.pbx-hud.tucked:hover .pbx-hudPillIcon{width:19px;height:19px;border-radius:6px}',
+      '.pbx-hud.tucked .pbx-hudPillText,.pbx-hud.tucked .pbx-hudPillLabel,.pbx-hud.tucked .pbx-hudPillAttn,.pbx-hud.tucked .pbx-hudHide{display:none}',
+      '.pbx-hud.tucked:hover .pbx-hudPillText,.pbx-hud.tucked:hover .pbx-hudPillLabel,.pbx-hud.tucked:hover .pbx-hudPillAttn,.pbx-hud.tucked:hover .pbx-hudHide{display:inline-flex}',
+      '.pbx-hudHide{width:16px;height:16px;margin-left:2px;align-items:center;justify-content:center;border-radius:5px;color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:1;opacity:0;pointer-events:none;transition:opacity var(--pbx-dur-micro) var(--pbx-ease-standard),background var(--pbx-dur-micro) var(--pbx-ease-standard)}',
+      '.pbx-hud.collapsed:hover .pbx-hudHide,.pbx-hudHide:focus-visible{opacity:1;pointer-events:auto}',
+      '.pbx-hudHide:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      /* Drag-to-hide target at the bottom-left of the blank canvas; deliberately quiet until
+         the pointer enters it. */
+      '.pbx-hudDropZone{position:fixed;z-index:999;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px dashed var(--dsw-alias-border-l2);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 40%,transparent);color:var(--dsw-alias-label-tertiary);font-size:11px;text-align:center;padding:8px;opacity:.28;pointer-events:none;transition:opacity var(--pbx-dur-small) var(--pbx-ease-standard),border-color var(--pbx-dur-small) var(--pbx-ease-standard),background var(--pbx-dur-small) var(--pbx-ease-standard)}',
+      '.pbx-hudDropZone.armed{opacity:1;border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent)}',
+      '.pbx-hudHideMenu{position:fixed;z-index:1002;display:flex;flex-direction:column;gap:2px;min-width:196px;padding:5px;border-radius:10px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l1);box-shadow:0 12px 32px rgba(0,0,0,.22)}',
+      '.pbx-hudHideOption{display:block;width:100%;padding:7px 9px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;text-align:left;cursor:pointer}',
+      '.pbx-hudHideOption:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pbx-hudHideOption.danger{color:var(--dsw-alias-state-warn-primary)}',
       '.pbx-responsive{height:100%;min-height:0;display:flex;flex-direction:column}',
       '.pbx-responsive>.pbx-root{flex:1;min-height:0}',
       '.pbx-headerRight{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',

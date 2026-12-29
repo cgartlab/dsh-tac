@@ -1801,6 +1801,25 @@
     ".pbx-hudPillLabel{font-size:11px;letter-spacing:.01em;color:var(--dsw-alias-label-secondary)}",
     ".pbx-hud.collapsed:hover{transform:translateY(-1px)}",
     ".pbx-hud.collapsed:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}",
+    /* Tucked tab at the lower-right edge of the native session list: only a slim edge and a
+       status dot show until hovered, then it grows into the familiar pill. */
+    ".pbx-hud.tucked{width:14px;height:64px;padding:0;border-radius:8px 0 0 8px;flex-direction:column;gap:6px;overflow:hidden}",
+    ".pbx-hud.tucked:hover{width:auto;height:auto;padding:6px 12px 6px 10px;border-radius:999px;flex-direction:row;gap:7px;overflow:visible;transform:none}",
+    ".pbx-hud.tucked .pbx-hudPillIcon{width:10px;height:10px;border-radius:999px}",
+    ".pbx-hud.tucked:hover .pbx-hudPillIcon{width:19px;height:19px;border-radius:6px}",
+    ".pbx-hud.tucked .pbx-hudPillText,.pbx-hud.tucked .pbx-hudPillLabel,.pbx-hud.tucked .pbx-hudPillAttn,.pbx-hud.tucked .pbx-hudHide{display:none}",
+    ".pbx-hud.tucked:hover .pbx-hudPillText,.pbx-hud.tucked:hover .pbx-hudPillLabel,.pbx-hud.tucked:hover .pbx-hudPillAttn,.pbx-hud.tucked:hover .pbx-hudHide{display:inline-flex}",
+    ".pbx-hudHide{width:16px;height:16px;margin-left:2px;align-items:center;justify-content:center;border-radius:5px;color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:1;opacity:0;pointer-events:none;transition:opacity var(--pbx-dur-micro) var(--pbx-ease-standard),background var(--pbx-dur-micro) var(--pbx-ease-standard)}",
+    ".pbx-hud.collapsed:hover .pbx-hudHide,.pbx-hudHide:focus-visible{opacity:1;pointer-events:auto}",
+    ".pbx-hudHide:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}",
+    /* Drag-to-hide target at the bottom-left of the blank canvas; deliberately quiet until
+       the pointer enters it. */
+    ".pbx-hudDropZone{position:fixed;z-index:999;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px dashed var(--dsw-alias-border-l2);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 40%,transparent);color:var(--dsw-alias-label-tertiary);font-size:11px;text-align:center;padding:8px;opacity:.28;pointer-events:none;transition:opacity var(--pbx-dur-small) var(--pbx-ease-standard),border-color var(--pbx-dur-small) var(--pbx-ease-standard),background var(--pbx-dur-small) var(--pbx-ease-standard)}",
+    ".pbx-hudDropZone.armed{opacity:1;border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary);background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 10%,transparent)}",
+    ".pbx-hudHideMenu{position:fixed;z-index:1002;display:flex;flex-direction:column;gap:2px;min-width:196px;padding:5px;border-radius:10px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l1);box-shadow:0 12px 32px rgba(0,0,0,.22)}",
+    ".pbx-hudHideOption{display:block;width:100%;padding:7px 9px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;text-align:left;cursor:pointer}",
+    ".pbx-hudHideOption:hover{background:var(--dsw-alias-interactive-bg-hover)}",
+    ".pbx-hudHideOption.danger{color:var(--dsw-alias-state-warn-primary)}",
     ".pbx-responsive{height:100%;min-height:0;display:flex;flex-direction:column}",
     ".pbx-responsive>.pbx-root{flex:1;min-height:0}",
     ".pbx-headerRight{display:flex;align-items:center;gap:10px;flex-wrap:wrap}",
@@ -2074,6 +2093,11 @@
     "hud.auto": "Auto",
     "hud.archive": "Archive session",
     "hud.archiveUnavailable": "This DSH client exposes no archive entry point; use the session actions dialog instead.",
+    "hud.hideOnce": "Hide for now (returns when the sidebar closes)",
+    "hud.hideForever": "Hide permanently (turn off)",
+    "hud.hideHint": "Hide the floating list",
+    "hud.dropToHide": "Release to hide for now",
+    "hud.tuckHint": "Expand the floating session list",
     "palette.archived": "Archived",
     "palette.archivedOnly": "Archived only",
     "palette.archivedOnlyHint": "Show archived sessions only; click again for all",
@@ -2373,6 +2397,11 @@
     "hud.auto": "自动化",
     "hud.archive": "归档会话",
     "hud.archiveUnavailable": "当前 DSH 客户端没有提供归档接口，请在会话操作弹窗里归档。",
+    "hud.hideOnce": "仅本次隐藏（收起原版列表后自动恢复）",
+    "hud.hideForever": "永久隐藏（关闭此功能）",
+    "hud.hideHint": "隐藏悬浮列表",
+    "hud.dropToHide": "松手暂时隐藏",
+    "hud.tuckHint": "展开悬浮会话列表",
     "palette.archived": "已归档",
     "palette.archivedOnly": "只看已归档",
     "palette.archivedOnlyHint": "只显示已归档的会话；再点一次回到全部",
@@ -5244,6 +5273,22 @@
     }
     return 112;
   }
+  function hudDropZone() {
+    const size = 80;
+    try {
+      const centre = centreColumnElement();
+      const rect = centre ? centre.getBoundingClientRect() : null;
+      const side = sidebarColumnElement();
+      const sideRect = side ? side.getBoundingClientRect() : null;
+      const left = rect && rect.width > 160 ? rect.left : sideRect && sideRect.width > 60 ? sideRect.right : 0;
+      const right = rect && rect.width > 160 ? rect.right : window.innerWidth || 1440;
+      const bottom = rect && rect.height > 160 ? rect.bottom : window.innerHeight || 900;
+      if (right - left < size + 32) return null;
+      return { x: Math.round(left + 16), y: Math.round(bottom - size - 16), size };
+    } catch (error) {
+      return null;
+    }
+  }
   var NO_AUTO3 = /* @__PURE__ */ new Set();
   function FloatingStatus(props) {
     const { useSessions, useSessionStatus, useWorkspaces, t, openSession, saveSettings } = props;
@@ -5299,6 +5344,13 @@
     const autoDockRef = useRef(false);
     const [reserveKind, setReserveKind] = useState(null);
     const sidebarSavedRef = useRef(null);
+    const [hiddenOnce, setHiddenOnce] = useState(false);
+    const prevReserveRef = useRef(null);
+    const [hideMenu, setHideMenu] = useState(false);
+    const hideMenuPosRef = useRef(null);
+    const [dropArmed, setDropArmed] = useState(false);
+    const dropArmedRef = useRef(false);
+    const posBeforeDragRef = useRef(null);
     const [present, setPresent] = useState(false);
     const publishedOrderRef = useRef("");
     const prevCurrentRef = useRef(void 0);
@@ -5346,6 +5398,7 @@
       };
       const onToggle = () => {
         const current = configRef.current || DEFAULT_SETTINGS;
+        setHiddenOnce(false);
         if (current.hud.enabled === false) {
           if (typeof saveSettings === "function") {
             const next = cloneJson(current);
@@ -5410,6 +5463,15 @@
       }
       setCollapsed(Boolean(config.hud.defaultCollapsed));
     }, [config.hud.defaultCollapsed]);
+    useEffect(() => {
+      if (prevReserveRef.current !== reserveKind) {
+        if (hiddenOnce) {
+          setHiddenOnce(false);
+          logEvent("info", "hud", "hide-once expired");
+        }
+        prevReserveRef.current = reserveKind;
+      }
+    }, [reserveKind, hiddenOnce]);
     useLayoutEffectSafe(() => {
       const element = listContentRef.current;
       if (!element) return;
@@ -5474,9 +5536,28 @@
         const next = { x, y };
         posRef.current = next;
         setPos(next);
+        const zone = hudDropZone();
+        const armed = Boolean(
+          zone && event.clientX >= zone.x && event.clientX <= zone.x + zone.size && event.clientY >= zone.y && event.clientY <= zone.y + zone.size
+        );
+        if (dropArmedRef.current !== armed) {
+          dropArmedRef.current = armed;
+          setDropArmed(armed);
+        }
       };
       const up = () => {
         setDragging(false);
+        dragRef.current = null;
+        if (dropArmedRef.current) {
+          dropArmedRef.current = false;
+          setDropArmed(false);
+          hudDragMovedRef.current = false;
+          posRef.current = posBeforeDragRef.current;
+          setPos(posBeforeDragRef.current);
+          setHiddenOnce(true);
+          logEvent("info", "hud", "drop-dismiss");
+          return;
+        }
         if (!hudDragMovedRef.current) return;
         setHasDragged(true);
         if (posRef.current) saveJson(HUD_POS_KEY, posRef.current);
@@ -5497,6 +5578,73 @@
         window.removeEventListener("pointerup", up);
       };
     }, [dragging]);
+    useEffect(() => {
+      if (typeof document === "undefined") return void 0;
+      const zone = hudDropZone();
+      let node = null;
+      if (dragging && zone) {
+        node = document.createElement("div");
+        node.className = "pbx-hudDropZone" + (dropArmed ? " armed" : "");
+        node.style.left = zone.x + "px";
+        node.style.top = zone.y + "px";
+        node.style.width = zone.size + "px";
+        node.style.height = zone.size + "px";
+        node.textContent = t("hud.dropToHide");
+        document.body.appendChild(node);
+      }
+      return () => {
+        if (node && node.remove) node.remove();
+      };
+    }, [dragging, dropArmed, t]);
+    useEffect(() => {
+      if (!hideMenu || typeof document === "undefined") return void 0;
+      const anchor = hideMenuPosRef.current;
+      const menu = document.createElement("div");
+      menu.className = "pbx-hudHideMenu";
+      if (anchor) {
+        const left = Math.min(Math.max(8, anchor.x), Math.max(8, (window.innerWidth || 1440) - 220));
+        const top = Math.min(Math.max(8, anchor.y), Math.max(8, (window.innerHeight || 900) - 90));
+        menu.style.left = left + "px";
+        menu.style.top = top + "px";
+      }
+      const addOption = (label, danger, run) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "pbx-hudHideOption" + (danger ? " danger" : "");
+        button.textContent = label;
+        button.onclick = run;
+        menu.appendChild(button);
+      };
+      addOption(t("hud.hideOnce"), false, () => {
+        setHideMenu(false);
+        setHiddenOnce(true);
+        logEvent("info", "hud", "hide-once");
+      });
+      addOption(t("hud.hideForever"), true, () => {
+        setHideMenu(false);
+        logEvent("info", "hud", "hide-permanent");
+        if (typeof saveSettings === "function") {
+          const next = cloneJson(configRef.current || DEFAULT_SETTINGS);
+          next.hud = Object.assign({}, next.hud, { enabled: false });
+          saveSettings(next);
+        }
+      });
+      document.body.appendChild(menu);
+      const onDown = (event) => {
+        if (menu.contains && menu.contains(event.target)) return;
+        setHideMenu(false);
+      };
+      const onKey = (event) => {
+        if (event.key === "Escape") setHideMenu(false);
+      };
+      document.addEventListener("pointerdown", onDown, true);
+      document.addEventListener("keydown", onKey, true);
+      return () => {
+        menu.remove();
+        document.removeEventListener("pointerdown", onDown, true);
+        document.removeEventListener("keydown", onKey, true);
+      };
+    }, [hideMenu, t, saveSettings]);
     const prevBoxRef = useRef({ collapsed: null, width: 0, height: 0, x: 0, y: 0 });
     useLayoutEffectSafe(() => {
       const box = hudRef.current;
@@ -5581,15 +5729,19 @@
           return { x: 12, y: Math.max(minTop, window.innerHeight - height - 12) };
         }
         if (kind === "board") {
-          const column = rightbarColumnElement();
-          const left = column ? column.getBoundingClientRect().left : window.innerWidth;
+          const column2 = rightbarColumnElement();
+          const left = column2 ? column2.getBoundingClientRect().left : window.innerWidth;
           const maxX = Math.max(6, window.innerWidth - width - 12);
           return { x: Math.min(maxX, Math.max(6, left - width - 10)), y };
         }
+        const column = sidebarColumn();
+        const sideRect = column ? column.getBoundingClientRect() : null;
         const edge = sidebarRightEdge();
         const fallbackX = Math.max(6, window.innerWidth - width - 12);
-        const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge + 8));
-        return { x, y };
+        const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge));
+        const bottom = sideRect && sideRect.height > 100 ? sideRect.bottom : window.innerHeight;
+        const tuckY = Math.max(minTop, bottom - 140);
+        return { x, y: tuckY };
       };
       let dockTimer = 0;
       let followTimer = 0;
@@ -5715,6 +5867,7 @@
       if (!box) return;
       const rect = box.getBoundingClientRect();
       dragRef.current = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, startX: event.clientX, startY: event.clientY };
+      posBeforeDragRef.current = posRef.current ? Object.assign({}, posRef.current) : null;
       hudDragMovedRef.current = false;
       setDragging(true);
       event.preventDefault();
@@ -5958,19 +6111,33 @@
       store.set({ ids: fullOrderIds });
     }, [orderKey, config.hud.enabled]);
     if (config.hud.enabled === false && !mounted) return null;
+    if (hiddenOnce) return null;
     const closing = config.hud.enabled === false || rows.length === 0 && present;
     if (rows.length === 0 && !present) return null;
     const positionMode = config.hud.defaultPosition || "top-right";
     const boardReserved = reserveKind === "board" || reserveKind === "boardFull";
-    const useSavedPosition = Boolean(pos) && (boardReserved || positionMode === "last" || dragging || hasDragged);
+    const useSavedPosition = Boolean(pos) && (reserveKind !== null || positionMode === "last" || dragging || hasDragged);
     const style = Object.assign(
       {},
       useSavedPosition && pos ? { left: pos.x + "px", top: pos.y + "px" } : {},
       !collapsed && hudWidth ? { width: hudWidth + "px" } : {}
     );
     const className = "pbx-hud" + (useSavedPosition ? " moved" : " default" + (positionMode === "bottom-right" ? " bottom" : "")) + (dragging ? " dragging" : "") + (closing ? " closing" : "");
+    const tucked = reserveKind === "sidebar" && collapsed;
     const runningCount = rows.filter((row) => row.tone === "running").length;
     const attentionCount = rows.filter((row) => row.tone === "attention").length;
+    const openHideMenu = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const box = hudRef.current;
+      const rect = box ? box.getBoundingClientRect() : null;
+      hideMenuPosRef.current = {
+        x: rect ? rect.right : posRef.current ? posRef.current.x + 100 : 100,
+        y: rect ? rect.top : posRef.current ? posRef.current.y : 100
+      };
+      setHideMenu(true);
+      logEvent("debug", "hud", "hide menu");
+    };
     const archiveRow = async (row) => {
       if (!row) return;
       const key = String(row.id || "");
@@ -6010,10 +6177,11 @@
         {
           ref: hudRef,
           type: "button",
-          className: className + " collapsed",
+          className: className + " collapsed" + (tucked ? " tucked" : ""),
           style,
-          title: t("hud.expand"),
+          title: tucked ? t("hud.tuckHint") : t("hud.expand"),
           onPointerDown: onDragStart,
+          onContextMenu: openHideMenu,
           onClick: () => {
             if (hudDragMovedRef.current) {
               hudDragMovedRef.current = false;
@@ -6029,12 +6197,23 @@
         h("span", { className: "pbx-hudPillIcon" + pillTone }, h(Icon, { name: "grid", size: 13 })),
         h("span", { className: "pbx-hudPillText" }, String(runningCount)),
         h("span", { className: "pbx-hudPillLabel" }, t("hud.running")),
-        attentionCount > 0 ? h("span", { className: "pbx-hudPillAttn", title: t("stat.attention") }, String(attentionCount)) : null
+        attentionCount > 0 ? h("span", { className: "pbx-hudPillAttn", title: t("stat.attention") }, String(attentionCount)) : null,
+        h(
+          "span",
+          {
+            className: "pbx-hudHide",
+            role: "button",
+            title: t("hud.hideHint"),
+            "aria-label": t("hud.hideHint"),
+            onClick: openHideMenu
+          },
+          "×"
+        )
       );
     }
     return h(
       "div",
-      { ref: hudRef, className, style },
+      { ref: hudRef, className, style, onContextMenu: openHideMenu },
       h(
         "div",
         { className: "pbx-hudInner" + (swap ? " " + swap : "") },

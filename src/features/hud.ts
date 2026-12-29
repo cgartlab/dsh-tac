@@ -56,6 +56,24 @@ export function hudContentTop(): number {
   return 112;
 }
 
+/** Bottom-left corner of the blank canvas area: the drag-to-hide target. */
+export function hudDropZone(): { x: number; y: number; size: number } | null {
+  const size = 80;
+  try {
+    const centre = centreColumnElement();
+    const rect = centre ? centre.getBoundingClientRect() : null;
+    const side = sidebarColumnElement();
+    const sideRect = side ? side.getBoundingClientRect() : null;
+    const left = rect && rect.width > 160 ? rect.left : sideRect && sideRect.width > 60 ? sideRect.right : 0;
+    const right = rect && rect.width > 160 ? rect.right : window.innerWidth || 1440;
+    const bottom = rect && rect.height > 160 ? rect.bottom : window.innerHeight || 900;
+    if (right - left < size + 32) return null;
+    return { x: Math.round(left + 16), y: Math.round(bottom - size - 16), size };
+  } catch (error) {
+    return null;
+  }
+}
+
 export interface FocusSnapshot {
   id?: string | null;
   at?: number;
@@ -190,6 +208,15 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
      "collapse in place unless the user chose a remembered position". */
   const [reserveKind, setReserveKind] = useState<ReserveKind | null>(null);
   const sidebarSavedRef = useRef<DockSaved | null>(null);
+  /* Hide-for-now is deliberately in memory only: a layout change or Alt+E brings the list back.
+     Hide-permanently goes through saveSettings and turns off `hud.enabled` like the settings row. */
+  const [hiddenOnce, setHiddenOnce] = useState(false);
+  const prevReserveRef = useRef<ReserveKind | null>(null);
+  const [hideMenu, setHideMenu] = useState(false);
+  const hideMenuPosRef = useRef<Point | null>(null);
+  const [dropArmed, setDropArmed] = useState(false);
+  const dropArmedRef = useRef(false);
+  const posBeforeDragRef = useRef<Point | null>(null);
   const [present, setPresent] = useState(false);
   const publishedOrderRef = useRef('');
   const prevCurrentRef = useRef<string | undefined>(undefined);
@@ -243,6 +270,8 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     };
     const onToggle = (): void => {
       const current = configRef.current || DEFAULT_SETTINGS;
+      /* Alt+E is the guaranteed way back from a temporary hide, even before a layout change. */
+      setHiddenOnce(false);
       if (current.hud.enabled === false) {
         if (typeof saveSettings === 'function') {
           const next = cloneJson(current);
@@ -312,6 +341,18 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     setCollapsed(Boolean(config.hud.defaultCollapsed));
   }, [config.hud.defaultCollapsed]);
 
+  /* "Hide for now" ends on the next layout transition: closing the native sidebar (the usual
+     case) restores it, and opening a reservation when it was hidden with none active does too. */
+  useEffect(() => {
+    if (prevReserveRef.current !== reserveKind) {
+      if (hiddenOnce) {
+        setHiddenOnce(false);
+        logEvent('info', 'hud', 'hide-once expired');
+      }
+      prevReserveRef.current = reserveKind;
+    }
+  }, [reserveKind, hiddenOnce]);
+
   useLayoutEffectSafe(() => {
     const element = listContentRef.current;
     if (!element) return;
@@ -380,9 +421,29 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       const next = { x: x, y: y };
       posRef.current = next;
       setPos(next);
+      const zone = hudDropZone();
+      const armed = Boolean(
+        zone && event.clientX >= zone.x && event.clientX <= zone.x + zone.size &&
+          event.clientY >= zone.y && event.clientY <= zone.y + zone.size
+      );
+      if (dropArmedRef.current !== armed) {
+        dropArmedRef.current = armed;
+        setDropArmed(armed);
+      }
     };
     const up = (): void => {
       setDragging(false);
+      dragRef.current = null;
+      if (dropArmedRef.current) {
+        dropArmedRef.current = false;
+        setDropArmed(false);
+        hudDragMovedRef.current = false;
+        posRef.current = posBeforeDragRef.current;
+        setPos(posBeforeDragRef.current);
+        setHiddenOnce(true);
+        logEvent('info', 'hud', 'drop-dismiss');
+        return;
+      }
       if (!hudDragMovedRef.current) return;
       setHasDragged(true);
       if (posRef.current) saveJson(HUD_POS_KEY, posRef.current);
@@ -403,6 +464,77 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       window.removeEventListener('pointerup', up);
     };
   }, [dragging]);
+
+  /* The drop target and the hide menu live on document.body, outside the HUD's blurred/clipped
+     box, so they can sit at the canvas corner and beside the pill without inheriting either. */
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const zone = hudDropZone();
+    let node: HTMLElement | null = null;
+    if (dragging && zone) {
+      node = document.createElement('div');
+      node.className = 'pbx-hudDropZone' + (dropArmed ? ' armed' : '');
+      node.style.left = zone.x + 'px';
+      node.style.top = zone.y + 'px';
+      node.style.width = zone.size + 'px';
+      node.style.height = zone.size + 'px';
+      node.textContent = t('hud.dropToHide');
+      document.body.appendChild(node);
+    }
+    return () => {
+      if (node && node.remove) node.remove();
+    };
+  }, [dragging, dropArmed, t]);
+
+  useEffect(() => {
+    if (!hideMenu || typeof document === 'undefined') return undefined;
+    const anchor = hideMenuPosRef.current;
+    const menu = document.createElement('div');
+    menu.className = 'pbx-hudHideMenu';
+    if (anchor) {
+      const left = Math.min(Math.max(8, anchor.x), Math.max(8, (window.innerWidth || 1440) - 220));
+      const top = Math.min(Math.max(8, anchor.y), Math.max(8, (window.innerHeight || 900) - 90));
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+    }
+    const addOption = (label: string, danger: boolean, run: () => void): void => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pbx-hudHideOption' + (danger ? ' danger' : '');
+      button.textContent = label;
+      button.onclick = run;
+      menu.appendChild(button);
+    };
+    addOption(t('hud.hideOnce'), false, () => {
+      setHideMenu(false);
+      setHiddenOnce(true);
+      logEvent('info', 'hud', 'hide-once');
+    });
+    addOption(t('hud.hideForever'), true, () => {
+      setHideMenu(false);
+      logEvent('info', 'hud', 'hide-permanent');
+      if (typeof saveSettings === 'function') {
+        const next = cloneJson(configRef.current || DEFAULT_SETTINGS);
+        next.hud = Object.assign({}, next.hud, { enabled: false });
+        saveSettings(next);
+      }
+    });
+    document.body.appendChild(menu);
+    const onDown = (event: Event): void => {
+      if (menu.contains && menu.contains(event.target as Node)) return;
+      setHideMenu(false);
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setHideMenu(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      menu.remove();
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [hideMenu, t, saveSettings]);
 
   /* Keep an edge-snapped HUD on its edge when the pill and the list swap sizes:
      a bottom-left list must collapse into a bottom-left pill, not float up. */
@@ -521,12 +653,16 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
         const maxX = Math.max(6, window.innerWidth - width - 12);
         return { x: Math.min(maxX, Math.max(6, left - width - 10)), y };
       }
-      /* Keep the pill's original vertical spot and just slide it to the sidebar's right edge, so
-         the docked position corresponds to where it used to be instead of jumping to the corner. */
+      /* Tuck a narrow vertical tab against the lower part of the native session list's right edge,
+         showing just a hint instead of a full pill over the conversation. Hovering grows it back. */
+      const column = sidebarColumn();
+      const sideRect = column ? column.getBoundingClientRect() : null;
       const edge = sidebarRightEdge();
       const fallbackX = Math.max(6, window.innerWidth - width - 12);
-      const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge + 8));
-      return { x, y };
+      const x = edge == null ? fallbackX : Math.min(fallbackX, Math.max(6, edge));
+      const bottom = sideRect && sideRect.height > 100 ? sideRect.bottom : window.innerHeight;
+      const tuckY = Math.max(minTop, bottom - 140);
+      return { x, y: tuckY };
     };
     /* Timers owned by the dock/restore dance. A pending reposition must never run after the
        reservation cleared, or the pill lands at the old docked spot while nothing is there. */
@@ -666,6 +802,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     if (!box) return;
     const rect = box.getBoundingClientRect();
     dragRef.current = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, startX: event.clientX, startY: event.clientY };
+    posBeforeDragRef.current = posRef.current ? Object.assign({}, posRef.current) : null;
     hudDragMovedRef.current = false;
     setDragging(true);
     event.preventDefault();
@@ -944,6 +1081,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   }, [orderKey, config.hud.enabled]);
 
   if (config.hud.enabled === false && !mounted) return null;
+  if (hiddenOnce) return null;
   const closing = config.hud.enabled === false || (rows.length === 0 && present);
   if (rows.length === 0 && !present) return null;
 
@@ -951,7 +1089,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   /* The board column occupies the pill's default corner, so that reservation moves it even when
      the user never dragged it; the sidebar keeps collapsing in place. */
   const boardReserved = reserveKind === 'board' || reserveKind === 'boardFull';
-  const useSavedPosition = Boolean(pos) && (boardReserved || positionMode === 'last' || dragging || hasDragged);
+  const useSavedPosition = Boolean(pos) && (reserveKind !== null || positionMode === 'last' || dragging || hasDragged);
   const style = Object.assign(
     {},
     useSavedPosition && pos ? { left: pos.x + 'px', top: pos.y + 'px' } : {},
@@ -962,8 +1100,21 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     (useSavedPosition ? ' moved' : ' default' + (positionMode === 'bottom-right' ? ' bottom' : '')) +
     (dragging ? ' dragging' : '') +
     (closing ? ' closing' : '');
+  const tucked = reserveKind === 'sidebar' && collapsed;
   const runningCount = rows.filter((row) => row.tone === 'running').length;
   const attentionCount = rows.filter((row) => row.tone === 'attention').length;
+  const openHideMenu = (event: Event): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    const box = hudRef.current;
+    const rect = box ? box.getBoundingClientRect() : null;
+    hideMenuPosRef.current = {
+      x: rect ? rect.right : posRef.current ? posRef.current.x + 100 : 100,
+      y: rect ? rect.top : posRef.current ? posRef.current.y : 100
+    };
+    setHideMenu(true);
+    logEvent('debug', 'hud', 'hide menu');
+  };
   const archiveRow = async (row: HudRow): Promise<void> => {
     if (!row) return;
     const key = String(row.id || '');
@@ -1010,10 +1161,11 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       {
         ref: hudRef,
         type: 'button',
-        className: className + ' collapsed',
+        className: className + ' collapsed' + (tucked ? ' tucked' : ''),
         style: style,
-        title: t('hud.expand'),
+        title: tucked ? t('hud.tuckHint') : t('hud.expand'),
         onPointerDown: onDragStart,
+        onContextMenu: openHideMenu,
         onClick: () => {
           if (hudDragMovedRef.current) {
             hudDragMovedRef.current = false;
@@ -1030,12 +1182,23 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       h('span', { className: 'pbx-hudPillIcon' + pillTone }, h(Icon, { name: 'grid', size: 13 })),
       h('span', { className: 'pbx-hudPillText' }, String(runningCount)),
       h('span', { className: 'pbx-hudPillLabel' }, t('hud.running')),
-      attentionCount > 0 ? h('span', { className: 'pbx-hudPillAttn', title: t('stat.attention') }, String(attentionCount)) : null
+      attentionCount > 0 ? h('span', { className: 'pbx-hudPillAttn', title: t('stat.attention') }, String(attentionCount)) : null,
+      h(
+        'span',
+        {
+          className: 'pbx-hudHide',
+          role: 'button',
+          title: t('hud.hideHint'),
+          'aria-label': t('hud.hideHint'),
+          onClick: openHideMenu
+        },
+        '×'
+      )
     );
   }
   return h(
     'div',
-    { ref: hudRef, className: className, style: style },
+    { ref: hudRef, className: className, style: style, onContextMenu: openHideMenu },
     h(
       'div',
       { className: 'pbx-hudInner' + (swap ? ' ' + swap : '') },

@@ -306,6 +306,7 @@ the conversation area) and plays a WebAudio chime; otherwise it uses the system
 | `sidebar` | `applied` / `no-change` | the frame's grid track and collapsed flag moved, or did not |
 | `sidebar` | `leave-fullscreen` | a fullscreen right panel was dismissed first, so the sidebar is visible |
 | `hud` | `dock` / `restore` | the floating list reserved space for the sidebar (`kind:"sidebar"`) or the board column (`kind:"board"` / `"boardFull"`), or came back |
+| `hud` | `hide-once` / `hide-permanent` / `drop-dismiss` / `hide-once expired` | how the list was temporarily or permanently hidden, or restored on a layout change |
 
 The frame itself is the source of truth for "is the sidebar open": DSH renders it with an
 inline `grid-template-columns` whose first track is the sidebar column (0 closed, ~52 rail,
@@ -313,22 +314,30 @@ inline `grid-template-columns` whose first track is the sidebar column (0 closed
 change on the same frame as the key press, unlike the column's animated width.
 
 The HUD treats the screen as shared space: `readReserve()` answers what is claiming the area
-the pill would occupy, and docking keeps the pill's own vertical spot, slides it to the
-reservation's edge, and remembers the spot to restore. **The board column outranks the left
-sidebar** — an expanded sidebar leaves the pill's default corner free, while a docked board
-column sits exactly on it, and the sidebar is expanded by default, so ranking the sidebar first
-left the pill on top of the board's toolbar in every session. `kind` picks the anchor:
-`sidebar` → the sidebar column's right edge (`edge + 8`); `board` → just left of the board
-column (`column.left - width - 10`); `boardFull` → bottom-left of the frame, because a
-fullscreen board covers everything.
+the pill would occupy, and docking remembers the spot to restore. **The board column outranks
+the left sidebar** — a docked board sits exactly on the pill's default corner, while an expanded
+sidebar does not, so ranking the sidebar first left the pill on top of the board's toolbar in
+every session. `kind` picks the anchor:
+`sidebar` → a 14px vertical tab tucked flush against the lower part of the sidebar's right edge
+(`x = edge`, `y = sidebar.bottom - 140`), showing only a status dot as a hint and growing into
+the pill on hover; `board` → just left of the board column (`column.left - width - 10`);
+`boardFull` → bottom-left of the frame, because a fullscreen board covers everything.
 
-A `sidebar` reservation only repositions a list the user has moved: a list still at its
-configured default anchor (`top-right` / `bottom-right`) keeps its CSS anchor and is merely
-collapsed, because sliding a default-anchored pill across the screen and back would be pure
-noise. A `board` reservation is allowed to move a default-anchored pill — that corner is the
-one the board took — so `useSavedPosition` also keys off the reservation. The board's own
-open/close paths dispatch `pbx-layout-changed` so the pill re-anchors at once instead of waiting
-for the 800 ms sample. `readExpanded()` prefers the frame's target grid template, so tests must
-put a value (not the whole `grid-template-columns: …` declaration) in
+Any reservation now owns the position, so a default-anchored list tucks into the sidebar too —
+the `tucked` class carries the hover expansion, and `useSavedPosition` keys off `reserveKind`.
+The board's own open/close paths dispatch `pbx-layout-changed` so the pill re-anchors at once
+instead of waiting for the 800 ms sample. `readExpanded()` prefers the frame's target grid
+template, so tests must put a value (not the whole `grid-template-columns: …` declaration) in
 `element.style.gridTemplateColumns` or they exercise the measured-width fallback instead.
 
+**Hiding the list.** Three ways in, two different scopes:
+
+- Dragging the pill or the list header onto the quiet drop target at the bottom-left of the
+  blank canvas (`hudDropZone()`) and releasing hides it **for now** — no click, no saved
+  position. This is the primary gesture.
+- Right-clicking the HUD, or clicking the `×` that appears on pill hover, opens the
+  `pbx-hudHideMenu` with the same two choices: hide for now, or hide permanently.
+- **Hide for now** is in-memory only (`hiddenOnce`); any layout transition (closing the native
+  sidebar, or opening one when none was active) restores it, and `Alt+E` always brings it back.
+  **Hide permanently** sets `hud.enabled = false` through `saveSettings`, exactly like the
+  settings toggle.
