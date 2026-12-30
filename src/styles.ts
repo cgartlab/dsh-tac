@@ -271,28 +271,15 @@ export const CSS: string = [
       '.pbx-hudFootClose{position:absolute;right:5px;top:6px;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-xs);background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:12px;line-height:1;cursor:pointer;opacity:0;pointer-events:none;transition:opacity var(--pbx-dur-micro) var(--pbx-ease-standard),background var(--pbx-dur-micro) var(--pbx-ease-standard),color var(--pbx-dur-micro) var(--pbx-ease-standard)}',
       '.pbx-hudFoot:hover .pbx-hudFootClose,.pbx-hudFootClose:focus-visible{opacity:1;pointer-events:auto}',
       '.pbx-hudFootClose:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
-      '.pbx-hud.collapsed{display:inline-flex;align-items:center;gap:7px;width:auto;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 88%,transparent);backdrop-filter:blur(24px) saturate(1.35);-webkit-backdrop-filter:blur(24px) saturate(1.35);border:1px solid var(--dsw-alias-border-l1);cursor:pointer;font:inherit;color:var(--dsw-alias-label-primary);transition:transform var(--pbx-dur-small) var(--pbx-ease-standard),box-shadow var(--pbx-dur-small) var(--pbx-ease-standard);animation:pbxHudPillIn var(--pbx-dur-small) var(--pbx-ease-decelerate) both}',
-      '.pbx-hudPillIcon{width:19px;height:19px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 13%,transparent);color:var(--dsw-alias-label-secondary);transition:background var(--pbx-dur-small) var(--pbx-ease-standard),color var(--pbx-dur-small) var(--pbx-ease-standard),box-shadow var(--pbx-dur-small) var(--pbx-ease-standard)}',
-      '.pbx-hudPillIcon.live{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,transparent);color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 0 color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,transparent);animation:pbxPillIconPulse 2.2s var(--pbx-ease-breathe) infinite}',
-      '.pbx-hudPillIcon.attention{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 18%,transparent);color:var(--dsw-alias-state-warn-primary)}',
-      '.pbx-hud.collapsed:hover .pbx-hudPillIcon{background:color-mix(in srgb,var(--dsw-alias-label-secondary) 20%,transparent)}',
-      '.pbx-hud.collapsed:hover .pbx-hudPillIcon.live{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,transparent)}',
-      '@keyframes pbxPillIconPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--dsw-alias-brand-primary) 42%,transparent)}70%{box-shadow:0 0 0 5px transparent}100%{box-shadow:0 0 0 0 transparent}}',
-      '.pbx-hudPillText{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:var(--dsw-alias-label-primary)}',
-      '.pbx-hudPillLabel{font-size:11px;letter-spacing:.01em;color:var(--dsw-alias-label-secondary)}',
-      '.pbx-hud.collapsed:hover{transform:translateY(-1px)}',
-      '.pbx-hud.collapsed:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
-      /* Tucked tab at the lower-right edge of the native session list: only a slim edge and a
-         status dot show until hovered, then it grows into the familiar pill. */
-      '.pbx-hud.tucked{width:14px;height:64px;padding:0;border-radius:8px 0 0 8px;flex-direction:column;gap:6px;overflow:hidden}',
-      '.pbx-hud.tucked:hover{width:auto;height:auto;padding:6px 12px 6px 10px;border-radius:999px;flex-direction:row;gap:7px;overflow:visible;transform:none}',
-      '.pbx-hud.tucked .pbx-hudPillIcon{width:10px;height:10px;border-radius:999px}',
-      '.pbx-hud.tucked:hover .pbx-hudPillIcon{width:19px;height:19px;border-radius:6px}',
-      '.pbx-hud.tucked .pbx-hudPillText,.pbx-hud.tucked .pbx-hudPillLabel,.pbx-hud.tucked .pbx-hudPillAttn,.pbx-hud.tucked .pbx-hudHide{display:none}',
-      '.pbx-hud.tucked:hover .pbx-hudPillText,.pbx-hud.tucked:hover .pbx-hudPillLabel,.pbx-hud.tucked:hover .pbx-hudPillAttn,.pbx-hud.tucked:hover .pbx-hudHide{display:inline-flex}',
-      '.pbx-hudHide{width:16px;height:16px;margin-left:2px;align-items:center;justify-content:center;border-radius:5px;color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:1;opacity:0;pointer-events:none;transition:opacity var(--pbx-dur-micro) var(--pbx-ease-standard),background var(--pbx-dur-micro) var(--pbx-ease-standard)}',
-      '.pbx-hud.collapsed:hover .pbx-hudHide,.pbx-hudHide:focus-visible{opacity:1;pointer-events:auto}',
-      '.pbx-hudHide:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      /* Collapsed floating list: a single soft blue light bar. Hover changes only the glow, never
+         the geometry — resizing a fixed-position target under the pointer made it flicker. */
+      '.pbx-hud.collapsed{display:block;width:5px;height:46px;padding:0;border:none;border-radius:999px;background:var(--dsw-alias-brand-primary);cursor:pointer;font:inherit;overflow:visible;animation:pbxHudBarGlow 3.6s var(--pbx-ease-breathe) infinite;transition:filter var(--pbx-dur-small) var(--pbx-ease-standard)}',
+      '.pbx-hud.collapsed.live{animation:pbxHudBarPulse 1.3s var(--pbx-ease-breathe) infinite}',
+      '.pbx-hud.collapsed>*{display:none}',
+      '.pbx-hud.collapsed:hover{filter:brightness(1.35)}',
+      '.pbx-hud.collapsed:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px}',
+      '@keyframes pbxHudBarGlow{0%,100%{opacity:.55;box-shadow:0 0 8px 1px color-mix(in srgb,var(--dsw-alias-brand-primary) 28%,transparent)}50%{opacity:.9;box-shadow:0 0 15px 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 48%,transparent)}}',
+      '@keyframes pbxHudBarPulse{0%,100%{opacity:.45;box-shadow:0 0 6px 1px color-mix(in srgb,var(--dsw-alias-brand-primary) 26%,transparent)}45%{opacity:1;box-shadow:0 0 22px 5px color-mix(in srgb,var(--dsw-alias-brand-primary) 68%,transparent)}}',
       /* Drag-to-hide target at the bottom-left of the blank canvas; deliberately quiet until
          the pointer enters it. */
       '.pbx-hudDropZone{position:fixed;z-index:999;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px dashed var(--dsw-alias-border-l2);border-radius:14px;background:color-mix(in srgb,var(--dsw-alias-bg-overlay) 40%,transparent);color:var(--dsw-alias-label-tertiary);font-size:11px;text-align:center;padding:8px;opacity:.28;pointer-events:none;transition:opacity var(--pbx-dur-small) var(--pbx-ease-standard),border-color var(--pbx-dur-small) var(--pbx-ease-standard),background var(--pbx-dur-small) var(--pbx-ease-standard)}',

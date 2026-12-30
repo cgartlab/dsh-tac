@@ -3345,7 +3345,7 @@ test('a moved floating list docks next to the sidebar and returns to its own spo
   assert.equal(/collapsed/.test(hud.node.className), true, 'the list collapses while docked');
     assert.equal(hud.node.style.left, '280px', 'the tab is tucked flush against the sidebar column edge');
     assert.equal(hud.node.style.top, '660px', 'near the lower part of the sidebar');
-    assert.equal(/tucked/.test(hud.node.className), true, 'only a slim edge and a hint show');
+    assert.equal(hud.node.children.length, 0, 'the collapsed bar carries no text or icon');
 
   // Closing the sidebar returns the list to the user own position and expanded state.
   frame.style.gridTemplateColumns = closed;
@@ -3963,7 +3963,7 @@ test('a floating list at its default anchor tucks into the sidebar when it opens
   assert.equal(/collapsed/.test(hud.node.className), true, 'it collapses while the sidebar is open');
   assert.equal(hud.node.style.left, '280px', 'and tucks flush against the sidebar edge');
   assert.equal(hud.node.style.top, '660px', 'at the lower part of the sidebar');
-  assert.ok(/tucked/.test(hud.node.className), 'as a narrow hint tab');
+  assert.equal(hud.node.children.length, 0, 'as a bare glowing bar');
 
   harness.doc.__removeRoot(frame);
 });
@@ -3994,7 +3994,7 @@ test('the floating list yields to the board column and returns to its anchor', (
     }
   };
   settle();
-  assert.ok(/tucked/.test(hud.node.className), 'the list starts tucked into the open sidebar');
+  assert.ok(/collapsed/.test(hud.node.className), 'the list starts collapsed into the open sidebar');
   assert.equal(hud.node.style.left, '280px', 'at the sidebar right edge');
 
   rightWidth = 380;
@@ -4004,7 +4004,7 @@ test('the floating list yields to the board column and returns to its anchor', (
 
   rightWidth = 0;
   settle();
-  assert.ok(/tucked/.test(hud.node.className), 'closing the board returns to the sidebar tuck');
+  assert.ok(/collapsed/.test(hud.node.className), 'closing the board returns to the sidebar tuck');
   assert.equal(hud.node.style.left, '280px', 'back at the sidebar right edge');
 
   harness.doc.__removeRoot(frame);
@@ -4363,7 +4363,7 @@ test('a host without an archive API still tells the user', async () => {
   assert.equal(notices.length, 1, 'the click is never swallowed without a word');
 });
 
-/* --------------------------------- tucked edge tab, drop-to-hide, hide menu */
+/* --------------------------------- glowing bar, drop-to-hide, hide menu */
 
 function mountSidebarHud(harness) {
   const closed = '0px minmax(400px, 1fr) minmax(0px, 800px)';
@@ -4428,12 +4428,12 @@ test('dropping the floating list on the bottom-left target hides it for now and 
   assert.ok(harness.doc.querySelector('.pbx-hud'), 'closing the native sidebar brings it back');
 });
 
-test('right-clicking the tucked tab offers hide-for-now and hide-permanently', () => {
+test('right-clicking the glowing bar offers hide-for-now and hide-permanently', () => {
   const harness = createHarness();
   const { hud, openSidebar, closeSidebar } = mountSidebarHud(harness);
   openSidebar();
   const tab = harness.doc.querySelector('.pbx-hud');
-  assert.ok(/tucked/.test(tab.className), 'the tab is tucked into the sidebar');
+  assert.ok(/collapsed/.test(tab.className), 'the bar is tucked into the sidebar');
 
   tab.props.onContextMenu({ preventDefault() {}, stopPropagation() {} });
   hud.render();
@@ -4457,16 +4457,19 @@ test('right-clicking the tucked tab offers hide-for-now and hide-permanently', (
   assert.equal(harness.settingsStore.getSnapshot().hud.enabled, false, 'hide-permanently turns off the feature in settings');
 });
 
-test('the hover × on the pill opens the same hide menu and Alt+E restores a temporary hide', () => {
+test('the running bar is marked live and Alt+E restores a temporary hide', () => {
   const harness = createHarness();
-  const hud = harness.mountHud('hud');
+  const hud = harness.mountHudWith({
+    useSessionStatus: (selector) => selector(new Map([['s1', { running: true }]]))
+  });
   harness.pressCombo('alt+KeyE');
   harness.runTimers();
   hud.render();
-  const pill = harness.doc.querySelector('.pbx-hud');
-  pill.querySelectorAll('.pbx-hudHide')[0].props.onClick({ preventDefault() {}, stopPropagation() {} });
+  const bar = harness.doc.querySelector('.pbx-hud');
+  assert.ok(/live/.test(bar.className), 'a running session makes the bar blink');
+  bar.props.onContextMenu({ preventDefault() {}, stopPropagation() {} });
   hud.render();
-  assert.ok(harness.doc.querySelector('.pbx-hudHideMenu'), 'the × opens the two-option menu');
+  assert.ok(harness.doc.querySelector('.pbx-hudHideMenu'), 'right-click opens the two-option menu');
   harness.doc.querySelector('.pbx-hudHideMenu').querySelectorAll('button')[0].onclick();
   hud.render();
   assert.equal(harness.doc.querySelector('.pbx-hud'), null, 'the list is hidden');

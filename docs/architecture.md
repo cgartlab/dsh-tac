@@ -318,13 +318,16 @@ the pill would occupy, and docking remembers the spot to restore. **The board co
 the left sidebar** — a docked board sits exactly on the pill's default corner, while an expanded
 sidebar does not, so ranking the sidebar first left the pill on top of the board's toolbar in
 every session. `kind` picks the anchor:
-`sidebar` → a 14px vertical tab tucked flush against the lower part of the sidebar's right edge
-(`x = edge`, `y = sidebar.bottom - 140`), showing only a status dot as a hint and growing into
-the pill on hover; `board` → just left of the board column (`column.left - width - 10`);
+`sidebar` → a 5×46px glowing blue bar flush against the lower part of the sidebar's right edge
+(`x = edge`, `y = sidebar.bottom - 140`); `board` → just left of the board column (`column.left - width - 10`);
 `boardFull` → bottom-left of the frame, because a fullscreen board covers everything.
 
 Any reservation now owns the position, so a default-anchored list tucks into the sidebar too —
-the `tucked` class carries the hover expansion, and `useSavedPosition` keys off `reserveKind`.
+`useSavedPosition` keys off `reserveKind`, and every collapsed state is the same light-bar control:
+a slow blue glow (`--dsw-alias-brand-primary`) that blinks faster when a session is running
+(`.pbx-hud.collapsed.live`). **Hover only brightens the bar — it never changes width, height or
+transform**: resizing a `position:fixed` target under the pointer made it enter and leave `:hover`
+on every frame, which flickered. Click the bar to expand the list; right-click for the hide menu.
 The board's own open/close paths dispatch `pbx-layout-changed` so the pill re-anchors at once
 instead of waiting for the 800 ms sample. `readExpanded()` prefers the frame's target grid
 template, so tests must put a value (not the whole `grid-template-columns: …` declaration) in
@@ -335,8 +338,8 @@ template, so tests must put a value (not the whole `grid-template-columns: …` 
 - Dragging the pill or the list header onto the quiet drop target at the bottom-left of the
   blank canvas (`hudDropZone()`) and releasing hides it **for now** — no click, no saved
   position. This is the primary gesture.
-- Right-clicking the HUD, or clicking the `×` that appears on pill hover, opens the
-  `pbx-hudHideMenu` with the same two choices: hide for now, or hide permanently.
+- Right-clicking the HUD (including the collapsed bar) opens the `pbx-hudHideMenu` with the
+  same two choices: hide for now, or hide permanently.
 - **Hide for now** is in-memory only (`hiddenOnce`); any layout transition (closing the native
   sidebar, or opening one when none was active) restores it, and `Alt+E` always brings it back.
   **Hide permanently** sets `hud.enabled = false` through `saveSettings`, exactly like the

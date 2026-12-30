@@ -1100,9 +1100,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     (useSavedPosition ? ' moved' : ' default' + (positionMode === 'bottom-right' ? ' bottom' : '')) +
     (dragging ? ' dragging' : '') +
     (closing ? ' closing' : '');
-  const tucked = reserveKind === 'sidebar' && collapsed;
   const runningCount = rows.filter((row) => row.tone === 'running').length;
-  const attentionCount = rows.filter((row) => row.tone === 'attention').length;
   const openHideMenu = (event: Event): void => {
     event.preventDefault();
     event.stopPropagation();
@@ -1155,15 +1153,15 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     }
   };
   if (collapsed) {
-    const pillTone = runningCount > 0 ? ' live' : attentionCount > 0 ? ' attention' : '';
     return h(
       'button',
       {
         ref: hudRef,
         type: 'button',
-        className: className + ' collapsed' + (tucked ? ' tucked' : ''),
+        className: className + ' collapsed' + (runningCount > 0 ? ' live' : ''),
         style: style,
-        title: tucked ? t('hud.tuckHint') : t('hud.expand'),
+        title: t('hud.expand'),
+        'aria-label': t('hud.expand'),
         onPointerDown: onDragStart,
         onContextMenu: openHideMenu,
         onClick: () => {
@@ -1178,22 +1176,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
             /* ignore */
           }
         }
-      },
-      h('span', { className: 'pbx-hudPillIcon' + pillTone }, h(Icon, { name: 'grid', size: 13 })),
-      h('span', { className: 'pbx-hudPillText' }, String(runningCount)),
-      h('span', { className: 'pbx-hudPillLabel' }, t('hud.running')),
-      attentionCount > 0 ? h('span', { className: 'pbx-hudPillAttn', title: t('stat.attention') }, String(attentionCount)) : null,
-      h(
-        'span',
-        {
-          className: 'pbx-hudHide',
-          role: 'button',
-          title: t('hud.hideHint'),
-          'aria-label': t('hud.hideHint'),
-          onClick: openHideMenu
-        },
-        '×'
-      )
+      }
     );
   }
   return h(

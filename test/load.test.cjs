@@ -476,3 +476,15 @@ test('the pill and toast styles keep their tone variants in the bundle', () => {
   assert.match(source, /\.pbx-toast\[data-tone=success\] \.pbx-toastIcon/, 'and their own icon colour');
   assert.match(source, /\.pbx-toast\[data-tone=warn\]/, 'warn toasts keep their accent');
 });
+
+test('the collapsed bar glows without changing its geometry on hover', () => {
+  /* The old tucked tab grew from a 14px strip into a full pill on :hover. Because it was
+     position:fixed, the target moved out from under the pointer and back in on every frame —
+     an endless flicker. Hover may only brighten the glow, never resize or translate the bar. */
+  assert.match(source, /\.pbx-hud\.collapsed\{display:block;width:5px;height:46px/, 'the bar is a slim fixed-size strip');
+  assert.match(source, /\.pbx-hud\.collapsed\.live\{animation:pbxHudBarPulse/, 'running sessions blink faster');
+  assert.match(source, /@keyframes pbxHudBarGlow\{[^}]*--dsw-alias-brand-primary/, 'the idle glow uses the theme blue');
+  assert.match(source, /\.pbx-hud\.collapsed:hover\{filter:brightness\(1\.35\)\}/, 'hover changes only brightness');
+  assert.doesNotMatch(source, /\.pbx-hud\.collapsed:hover\{[^}]*(?:width|height|transform|padding)/);
+  assert.doesNotMatch(source, /\.pbx-hud\.tucked:hover/);
+});

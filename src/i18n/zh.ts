@@ -43,7 +43,7 @@ export const zh = {
       'hud.archive': '归档会话',
       'hud.archiveUnavailable': '当前 DSH 客户端没有提供归档接口，请在会话操作弹窗里归档。',
       'hud.hideOnce': '仅本次隐藏（收起原版列表后自动恢复）', 'hud.hideForever': '永久隐藏（关闭此功能）',
-      'hud.hideHint': '隐藏悬浮列表', 'hud.dropToHide': '松手暂时隐藏', 'hud.tuckHint': '展开悬浮会话列表',
+      'hud.dropToHide': '松手暂时隐藏',
       'palette.archived': '已归档',
       'palette.archivedOnly': '只看已归档',
       'palette.archivedOnlyHint': '只显示已归档的会话；再点一次回到全部',
