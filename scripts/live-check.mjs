@@ -207,13 +207,13 @@ try {
   await pressOption('KeyN', 'n', 78)
   await sleep(2600)
   const closed = await snapshot()
-  /* After the board closes the pill rests on whatever surface is left: an expanded native
-     sidebar now claims it (a narrow tab flush with that column's right edge), otherwise it
-     returns to its default anchor. */
+  /* After the board closes the HUD rests on whatever surface is left: an expanded native sidebar
+     claims it (0.6.12 tucked a tab flush with that column's right edge; 0.6.13 made the collapsed
+     state a light bar there), otherwise it returns to its default anchor. */
   const sidebarOpen = Boolean(closed.sidebar && closed.sidebar.w >= 60)
-  const tuckedAtSidebar = Boolean(closed.hud && /tucked/.test(closed.hud.className) && sidebarOpen && Math.abs(closed.hud.rect.x - closed.sidebar.right) <= 2)
+  const atSidebarEdge = Boolean(closed.hud && /collapsed/.test(closed.hud.className) && sidebarOpen && Math.abs(closed.hud.rect.x - closed.sidebar.right) <= 2)
   const backAtAnchor = Boolean(closed.hud && /default/.test(closed.hud.className) && !closed.overlap)
-  check('Alt+N again closes the column and the pill rests where the sidebar leaves it', closed.column && closed.column.w < 40 && closed.hud && closed.overlap === false && (tuckedAtSidebar || backAtAnchor), closed.hud ? closed.hud.className + ' x=' + closed.hud.rect.x + (sidebarOpen ? ' sidebar.right=' + closed.sidebar.right : '') : 'no hud')
+  check('Alt+N again closes the column and the pill rests where the sidebar leaves it', closed.column && closed.column.w < 40 && closed.hud && closed.overlap === false && (atSidebarEdge || backAtAnchor), closed.hud ? closed.hud.className + ' x=' + closed.hud.rect.x + (sidebarOpen ? ' sidebar.right=' + closed.sidebar.right : '') : 'no hud')
 
   /* --- half board --- */
   await pressOption('KeyB', 'b', 66)
