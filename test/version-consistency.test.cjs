@@ -46,7 +46,7 @@ test('check-bundle rejects an artifact whose banner names another version', () =
       'cordis.patch.yml',
       'LICENSE',
       'README.md',
-      'README.zh.md',
+      'README.en.md',
       'CHANGELOG.md',
       'icon.svg',
       'src/constants.ts',
@@ -75,7 +75,7 @@ test('check-screenshots rejects an image replaced without metadata', () => {
       'package.json',
       'CHANGELOG.md',
       'README.md',
-      'README.zh.md',
+      'README.en.md',
       'screenshots.json',
       'screenshots.meta.json',
       'scripts/check-screenshots.cjs',
@@ -110,7 +110,7 @@ test('every README screenshot is listed, embedded and version-checked', () => {
   const pkg = readJson('package.json');
   const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
   const released = new Set(Array.from(changelog.matchAll(/^##\s*\[(\d+\.\d+\.\d+)\]/gm), (match) => match[1]));
-  const readmes = ['README.md', 'README.zh.md'].map((file) => fs.readFileSync(path.join(root, file), 'utf8'));
+  const readmes = ['README.md', 'README.en.md'].map((file) => fs.readFileSync(path.join(root, file), 'utf8'));
 
   assert.ok(list.length > 0, 'the storefront manifest lists the screenshots');
   for (const relative of list) {
@@ -184,7 +184,7 @@ test('check-bundle rejects a changelog whose sections are out of order', () => {
       'cordis.patch.yml',
       'LICENSE',
       'README.md',
-      'README.zh.md',
+      'README.en.md',
       'icon.svg',
       'src/constants.ts',
       'locale/zh.json',
@@ -210,7 +210,7 @@ test('the declared DSH compatibility range is bounded and quoted everywhere', ()
   const range = pkg.engines && pkg.engines.dsh;
   assert.ok(typeof range === 'string' && range.trim() !== '', 'package.json declares engines.dsh');
   assert.match(range, /^>=[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)? <[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/, 'the range has both bounds');
-  for (const file of ['README.md', 'README.zh.md']) {
+  for (const file of ['README.md', 'README.en.md']) {
     assert.ok(fs.readFileSync(path.join(root, file), 'utf8').includes(range), file + ' states the exact range');
   }
   const lock = readJson('package-lock.json');
@@ -226,7 +226,7 @@ test('the declared DSH compatibility range is bounded and quoted everywhere', ()
       'cordis.patch.yml',
       'LICENSE',
       'README.md',
-      'README.zh.md',
+      'README.en.md',
       'CHANGELOG.md',
       'icon.svg',
       'src/constants.ts',
@@ -239,11 +239,11 @@ test('the declared DSH compatibility range is bounded and quoted everywhere', ()
     assert.equal(clean.status, 0, 'the shipped range passes: ' + clean.stderr);
 
     // A README that still quotes an older range must not silently drift from the manifest.
-    const zh = path.join(tmp, 'README.zh.md');
+    const zh = path.join(tmp, 'README.en.md');
     fs.writeFileSync(zh, fs.readFileSync(zh, 'utf8').split(range).join('>=0.2.2-rc.1 <0.4.0-0'));
     const drifted = runScript(tmp, 'check-bundle.cjs');
     assert.equal(drifted.status, 1, 'a README quoting a different range fails the bundle checks');
-    assert.match(drifted.stderr, /README\.zh\.md: does not state the declared DSH range/);
+    assert.match(drifted.stderr, /README\.en\.md: does not state the declared DSH range/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

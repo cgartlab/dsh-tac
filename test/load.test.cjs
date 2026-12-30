@@ -429,7 +429,7 @@ test('both READMEs document every shipped default shortcut', () => {
   const keys = Array.from(new Set(combos.map(display)));
   assert.equal(keys.length, 14, 'the display forms are distinct');
 
-  for (const file of ['README.md', 'README.zh.md']) {
+  for (const file of ['README.md', 'README.en.md']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     for (const key of keys) {
       assert.ok(text.includes('`' + key + '`'), file + ' documents ' + key);

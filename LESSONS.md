@@ -132,7 +132,7 @@
 - 失误：`boardProjVersion` 迁移标记在 `mergeSettings` 写进 `board.boardProjVersion`（嵌套），判定却读顶层 `boardProjVersion`，两处各存各的，升级后反复触发迁移（审阅：0.4.0）→ 规则：迁移标记与判定必须读/写**同一层**；`Settings.boardProjVersion` 留在顶层，嵌套的 `BoardSettings.boardProjVersion` 是误加，删除
 - 失误：`headerButtons` 迁移先逐 id 叠加用户 `side/hidden/order`，紧接着又 `cloneJson(DEFAULT_SETTINGS.headerButtons)` 整组替换，用户改过的按钮全被清掉（审阅：0.4.0）→ 规则：迁移只做**增量叠加**，绝不整组重置；特殊 legacy 信号（如 `header.capsule===false`）在叠加之上单独应用
 - 失误：通知 / Toast 层级一度盖在模态背板之上 → 规则：新增浮层先决定它属于"模态背板之下"（Toast、通知 dock）还是"之上"（命令面板、弹窗），层级在 `src/styles.ts` 里成组管理，不临时加 z-index（0.1.14 修）
-- 失误：README 里写死的快捷键说明与实际默认值漂移 → 规则：改快捷键默认值必须同步 `README.md` / `README.zh.md` 的快捷键表与设置页文案，以及 `docs/architecture.md` 里点名的具体键（如 `Alt+U` / `Alt+M`）
+- 失误：README 里写死的快捷键说明与实际默认值漂移 → 规则：改快捷键默认值必须同步 `README.md` / `README.en.md` 的快捷键表与设置页文案，以及 `docs/architecture.md` 里点名的具体键（如 `Alt+U` / `Alt+M`）
 - 失误：用户在 GitHub token 输入框填了 DSH 密钥引用 `{{API_KEY_...}}`（不是真实 PAT），插件把它当 token 发给 GitHub API → 401 → 规则：接受凭据的输入框检测框架占位符模式（`{{...}}`），显示警告提示用户填真实值（0.4.0）
 - 失误：fallback 模式（无 workspace）下 path 输入用受控 `value` + row `key` 随 path 变 → 每次击键 row 重建、input 失焦 → 规则：path 输入用 `defaultValue` + `onBlur`（非受控，失焦时提交），不用 path 做 row key（0.4.0）
 

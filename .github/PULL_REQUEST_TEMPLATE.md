@@ -24,7 +24,7 @@
 
 ## 文档与版本一致性
 
-- 核心文档：<!-- README.md / README.zh.md / CHANGELOG.md / docs/ 是否已同步；或写明「无需更新」及理由 -->
+- 核心文档：<!-- README.md / README.en.md / CHANGELOG.md / docs/ 是否已同步；或写明「无需更新」及理由 -->
 - 快捷键：若改了默认组合，检查五处同步（`src/constants.ts`、`SHORTCUT_LABEL_KEYS`、设置页录制项、两份 README 快捷键表、`test/shortcuts.test.cjs`）
 - 版本：<!-- 未涉及 release / 已 bump 至 vX.Y.Z 并重建产物 / tag 计划 -->
 - i18n：任何用户可见文案都要 zh + en

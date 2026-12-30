@@ -1,7 +1,7 @@
 {
   "name": "dsh-tac",
   "version": "0.6.13",
-  "description": "DeepSeek Harness plugin: project/session task board, floating session HUD, keyboard-first navigation, and task notifications.",
+  "description": "DeepSeek Harness 客户端插件：项目/会话看板、悬浮会话列表、键盘优先导航与任务通知。",
   "license": "CC-BY-NC-SA-4.0",
   "author": "CGArtLab",
   "engines": {

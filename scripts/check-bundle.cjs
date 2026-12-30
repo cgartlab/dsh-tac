@@ -77,7 +77,7 @@ if (pkg && fs.existsSync(path.join(root, 'package-lock.json'))) {
 
 if (!checkFile('cordis.patch.yml')) fail('missing cordis.patch.yml');
 if (!checkFile('LICENSE')) fail('missing LICENSE');
-for (const readme of ['README.md', 'README.zh.md']) checkFile(readme);
+for (const readme of ['README.md', 'README.en.md']) checkFile(readme);
 
 /* The DSH compatibility range is declared in package.json (engines.dsh) and enforced by the
    harness at install/activation: an unsupported host gets `incompatible-version` with the
@@ -89,7 +89,7 @@ if (pkg) {
   if (typeof range !== 'string' || !bounded.test(range)) {
     fail('package.json: engines.dsh must be a bounded SemVer range, e.g. ">=0.2.2-rc.3 <0.4.0-0"');
   } else {
-    for (const readme of ['README.md', 'README.zh.md']) {
+    for (const readme of ['README.md', 'README.en.md']) {
       if (checkFile(readme) && !fs.readFileSync(path.join(root, readme), 'utf8').includes(range)) {
         fail(readme + ': does not state the declared DSH range "' + range + '"');
       }

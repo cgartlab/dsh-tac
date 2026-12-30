@@ -8,7 +8,7 @@
 
 - 一个 DSH **client bundle**：`package.json` → `cordis.patch.yml` → 注入 profile；宿主侧 `index.js` 是刻意的 no-op，全部逻辑跑在浏览器客户端里。
 - 四块界面：右侧项目看板、悬浮会话列表（HUD）、命令面板、插件设置页；另有任务通知、会话重命名/归档、原生左侧会话栏快捷键。
-- 权威文档：`README.md` / `README.zh.md`（用户视角）、`docs/architecture.md`（插槽、状态、键盘与通知内部实现）、`docs/ts-rewrite.md`（TypeScript 改造与验收记录）、`CHANGELOG.md`（中文、用户视角的版本变化）。
+- 权威文档：`README.md` / `README.en.md`（用户视角）、`docs/architecture.md`（插槽、状态、键盘与通知内部实现）、`docs/ts-rewrite.md`（TypeScript 改造与验收记录）、`CHANGELOG.md`（中文、用户视角的版本变化）。
 
 ## 目录与产物
 
@@ -40,7 +40,7 @@
 
 - 提交信息：Conventional Commits（`feat|fix|docs|refactor|test|chore|ci`），body 讲 WHY。日常直接提交 `main`；要走 PR 时分支用 `feat/` `fix/` `docs/` `chore/` 前缀（工作区 hooks 会校验分支名）。
 - 版本：`package.json` 的 `version` 是唯一权威，产物 banner 里带着它 —— **改版本必须重新 `npm run build`** 并提交产物；同时更新 `CHANGELOG.md`（中文、用户视角）与 release tag `v<version>` 保持一致。
-- 文档同步：改快捷键 / 设置项 / 界面行为时，同步 `README.md`、`README.zh.md`、`docs/architecture.md`；结构性改动写进 `docs/`。
+- 文档同步：改快捷键 / 设置项 / 界面行为时，同步 `README.md`、`README.en.md`、`docs/architecture.md`；结构性改动写进 `docs/`。
 - 修 bug 时把"为什么会发生"写进 `LESSONS.md`（一条 = 失误 → 规则 + 证据）；重复犯的教训升级成本文件硬规则。
 
 ## 自检（提交前，四项都要绿）

@@ -39,7 +39,7 @@ test('check-bundle.cjs rejects a lockfile whose version drifted from package.jso
     };
     for (const file of [
       'package.json', 'client.js', 'index.js', 'cordis.patch.yml', 'LICENSE', 'icon.svg',
-      'README.md', 'README.zh.md', 'CHANGELOG.md', 'src/constants.ts',
+      'README.md', 'README.en.md', 'CHANGELOG.md', 'src/constants.ts',
       'locale/zh.json', 'locale/en.json', 'scripts/check-bundle.cjs'
     ]) copy(file);
 

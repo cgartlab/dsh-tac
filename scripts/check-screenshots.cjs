@@ -9,7 +9,7 @@ const path = require('path');
  * previous UI. This check makes the drift visible:
  *
  *   - structure (always fails): every entry in screenshots.json exists, is a PNG of a sane
- *     size, is embedded in README.md and README.zh.md, and has a screenshots.meta.json entry
+ *     size, is embedded in README.md and README.en.md, and has a screenshots.meta.json entry
  *     whose sha256 matches the bytes on disk (so a replaced image cannot skip the metadata);
  *   - freshness (fails unless acknowledged): each image records the release whose UI it shows.
  *     When that falls behind package.json the image must be re-captured, or the path must be
@@ -49,7 +49,7 @@ const meta = readJson('screenshots.meta.json');
 const changelog = fs.existsSync(path.join(root, 'CHANGELOG.md')) ? fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8') : '';
 const released = new Set(Array.from(changelog.matchAll(/^##\s*\[(\d+\.\d+\.\d+)\]/gm), (match) => match[1]));
 const readmes = {};
-for (const file of ['README.md', 'README.zh.md']) {
+for (const file of ['README.md', 'README.en.md']) {
   const target = path.join(root, file);
   if (fs.existsSync(target)) readmes[file] = fs.readFileSync(target, 'utf8');
   else fail('missing file: ' + file);
