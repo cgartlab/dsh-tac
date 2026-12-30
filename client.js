@@ -1,4 +1,4 @@
-/*! dsh-tac 0.6.11 — generated from src/ by scripts/build.mjs; do not edit */
+/*! dsh-tac 0.6.12 — generated from src/ by scripts/build.mjs; do not edit */
 "use strict";
 (() => {
   // src/constants.ts
