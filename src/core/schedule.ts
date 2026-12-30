@@ -183,8 +183,3 @@ export function createPresetSource(ctx: HostContext): { source: ObservableSnapsh
 }
 
 export const NO_SCHEDULE_HOOK = <T,>(_selector?: (snapshot: unknown) => T): T | null => null;
-
-/** A hook that always reports "nothing", for optional host hooks the plugin can live without. */
-export function fallbackHook<S>(): import('../host').UseHook<S> {
-  return ((_selector: (snapshot: S) => unknown) => null) as unknown as import('../host').UseHook<S>;
-}

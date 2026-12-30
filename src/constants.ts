@@ -1,4 +1,11 @@
-/** Plugin identity, storage keys and the default settings every lookup falls back to. */
+/**
+ * Plugin identity, storage keys and the default settings every lookup falls back to.
+ *
+ * Prefix history: the plugin started life as `projectBoard` (`NS`, `BOARD_KIND`), so its
+ * localStorage keys, CSS classes and custom DOM/event markers use `pbx` / `pbx-`. The
+ * published package is now `dsh-tac` (`MODULE_ID`) — keep the historical prefix on existing
+ * keys and markers for backwards compatibility, but do not invent new unrelated prefixes.
+ */
 import type { Settings, ShortcutAction } from './types';
 
 export const MODULE_ID = 'dsh-tac';

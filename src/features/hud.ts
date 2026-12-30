@@ -3,13 +3,15 @@
  * pill, drag-to-move with edge snapping, archiving, the shortcut footer, and the automatic
  * dock/restore around the native left sidebar.
  */
-import { DEFAULT_SETTINGS, HUD_COLLAPSE_KEY, HUD_POS_KEY, HUD_STARTS_KEY } from '../constants';
+import { DEFAULT_SETTINGS, HUD_STARTS_KEY } from '../constants';
 import type { Translate, UseHook } from '../host';
-import { cloneJson } from '../core/json';
-import { loadJson, saveJson } from '../core/json';
+import { cloneJson, loadJson, saveJson } from '../core/json';
+import { clearHudCollapsed, readHudCollapsed, readHudPosition, writeHudCollapsed, writeHudPosition } from '../core/hud-state';
 import { logEvent } from '../core/log';
 import { HOST_LAYOUT_ATTRIBUTES, centreColumnElement, isInsideCentreColumn, isRightbarFullscreen, rightbarColumnElement, sidebarCollapsedFlag, sidebarColumnElement, sidebarFrameElement } from '../core/dom';
-import { fallbackHook, type ScheduleSnapshot } from '../core/schedule';
+import { hudContentTop, hudDropZone } from './hud-geometry';
+import { fallbackHook } from '../core/hooks';
+import { type ScheduleSnapshot } from '../core/schedule';
 import { h, useLayoutEffectSafe, useEffect, useRef, useState } from '../runtime';
 import type { Settings } from '../types';
 import { comboDisplay } from '../core/combos';
@@ -33,45 +35,6 @@ export function fmtElapsed(milliseconds: number, t: Translate): string {
      number is; past an hour the seconds matter less than the width of the column does. */
   if (hours > 0) return t('time.elapsedHour', { h: hours, m: pad(minutes) });
   return t('time.elapsedMin', { m: minutes, s: pad(seconds) });
-}
-
-/** Top edge of the main chat panel, so the floating list never covers the header/title bar. */
-export function hudContentTop(): number {
-  try {
-    const anchor = document.querySelector('[data-chat-anchor-key]');
-    let node: Element | null = anchor ? anchor.parentElement : null;
-    while (node && node !== document.body) {
-      const style = window.getComputedStyle(node);
-      if (/(auto|scroll)/.test(style.overflowY) && node.getBoundingClientRect().height > 120) return node.getBoundingClientRect().top;
-      node = node.parentElement;
-    }
-    const flow = document.querySelector('[data-slot="conversation.chat.flow"]');
-    if (flow) {
-      const rect = flow.getBoundingClientRect();
-      if (rect.height > 0) return rect.top;
-    }
-  } catch (error) {
-    /* ignore */
-  }
-  return 112;
-}
-
-/** Bottom-left corner of the blank canvas area: the drag-to-hide target. */
-export function hudDropZone(): { x: number; y: number; size: number } | null {
-  const size = 80;
-  try {
-    const centre = centreColumnElement();
-    const rect = centre ? centre.getBoundingClientRect() : null;
-    const side = sidebarColumnElement();
-    const sideRect = side ? side.getBoundingClientRect() : null;
-    const left = rect && rect.width > 160 ? rect.left : sideRect && sideRect.width > 60 ? sideRect.right : 0;
-    const right = rect && rect.width > 160 ? rect.right : window.innerWidth || 1440;
-    const bottom = rect && rect.height > 160 ? rect.bottom : window.innerHeight || 900;
-    if (right - left < size + 32) return null;
-    return { x: Math.round(left + 16), y: Math.round(bottom - size - 16), size };
-  } catch (error) {
-    return null;
-  }
 }
 
 export interface FocusSnapshot {
@@ -161,14 +124,8 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   );
   const [now, setNow] = useState<number>(() => Date.now());
   const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try {
-      const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
-      if (saved === '1') return true;
-      if (saved === '0') return false;
-    } catch (error) {
-      /* ignore */
-    }
-    return Boolean(config.hud.defaultCollapsed);
+    const saved = readHudCollapsed();
+    return saved === null ? Boolean(config.hud.defaultCollapsed) : saved;
   });
   const [mounted, setMounted] = useState<boolean>(() => config.hud.enabled !== false);
   const [swap, setSwap] = useState('');
@@ -176,8 +133,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   const [collapseDir, setCollapseDir] = useState('down');
   const swapTimersRef = useRef<number[]>([]);
   const [pos, setPos] = useState<Point | null>(() => {
-    const value = loadJson<Point | null>(HUD_POS_KEY, null);
-    return value && typeof value.x === 'number' ? value : null;
+    return readHudPosition();
   });
   const [dragging, setDragging] = useState(false);
   const [hasDragged, setHasDragged] = useState(false);
@@ -256,11 +212,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       ];
     };
     const persist = (next: boolean): void => {
-      try {
-        window.localStorage.setItem(HUD_COLLAPSE_KEY, next ? '1' : '0');
-      } catch (error) {
-        /* ignore */
-      }
+      writeHudCollapsed(next);
     };
     const onToggle = (): void => {
       const current = configRef.current || DEFAULT_SETTINGS;
@@ -306,7 +258,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       };
       if (next.x !== current.x || next.y !== current.y) {
         setPos(next);
-        saveJson(HUD_POS_KEY, next);
+        writeHudPosition(next);
       }
     };
     clamp();
@@ -327,11 +279,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
   useEffect(() => {
     if (prevDefaultCollapsedRef.current === config.hud.defaultCollapsed) return;
     prevDefaultCollapsedRef.current = config.hud.defaultCollapsed;
-    try {
-      window.localStorage.removeItem(HUD_COLLAPSE_KEY);
-    } catch (error) {
-      /* ignore */
-    }
+    clearHudCollapsed();
     setCollapsed(Boolean(config.hud.defaultCollapsed));
   }, [config.hud.defaultCollapsed]);
 
@@ -440,7 +388,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       }
       if (!hudDragMovedRef.current) return;
       setHasDragged(true);
-      if (posRef.current) saveJson(HUD_POS_KEY, posRef.current);
+      if (posRef.current) writeHudPosition(posRef.current);
       if (config.hud.defaultPosition !== 'last' && typeof saveSettings === 'function') {
         const next = cloneJson(config);
         next.hud = Object.assign({}, next.hud, { defaultPosition: 'last' });
@@ -551,7 +499,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
           y: bottomAnchored ? Math.max(gap, window.innerHeight - height - gap) : current.y
         };
         setPos(next);
-        saveJson(HUD_POS_KEY, next);
+        writeHudPosition(next);
       }
     }
     prevBoxRef.current = { collapsed: collapsed, width: width, height: height, x: rect.left, y: rect.top };
@@ -647,8 +595,8 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
         const maxX = Math.max(6, window.innerWidth - width - 12);
         return { x: Math.min(maxX, Math.max(6, left - width - 10)), y };
       }
-      /* Tuck a narrow vertical tab against the lower part of the native session list's right edge,
-         showing just a hint instead of a full pill over the conversation. Hovering grows it back. */
+      /* Tuck the glowing light bar against the lower part of the native session list's right
+         edge, clear of the conversation. Hover only brightens it, never changes its geometry. */
       const column = sidebarColumn();
       const sideRect = column ? column.getBoundingClientRect() : null;
       const edge = sidebarRightEdge();
@@ -712,16 +660,9 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       /* Always restore from the canonical global choice, not a snapshot taken when docking began:
          a session switch or a transient layout change while docked made that snapshot stale, so
          the list came back matching whichever session happened to be active at dock time. */
-      let collapsedNext = Boolean(config.hud.defaultCollapsed);
-      try {
-        const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
-        if (saved === '1') collapsedNext = true;
-        else if (saved === '0') collapsedNext = false;
-      } catch (error) {
-        /* ignore */
-      }
-      const stored = loadJson<Point | null>(HUD_POS_KEY, null);
-      const point = stored && typeof stored.x === 'number' ? stored : null;
+      const saved = readHudCollapsed();
+      const collapsedNext = saved === null ? Boolean(config.hud.defaultCollapsed) : saved;
+      const point = readHudPosition();
       setCollapsed(collapsedNext);
       posRef.current = point;
       setPos(point);
@@ -902,17 +843,10 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
      choice; re-assert it only when it differs, so an ordinary switch causes no extra render. */
   useEffect(() => {
     if (!currentId || dragRef.current || autoDockRef.current) return;
-    let canonicalCollapsed = Boolean(config.hud.defaultCollapsed);
-    try {
-      const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
-      if (saved === '1') canonicalCollapsed = true;
-      else if (saved === '0') canonicalCollapsed = false;
-    } catch (error) {
-      /* ignore */
-    }
+    const savedCollapse = readHudCollapsed();
+    const canonicalCollapsed = savedCollapse === null ? Boolean(config.hud.defaultCollapsed) : savedCollapse;
     if (collapsedStateRef.current !== canonicalCollapsed) setCollapsed(canonicalCollapsed);
-    const stored = loadJson<Point | null>(HUD_POS_KEY, null);
-    const point = stored && typeof stored.x === 'number' ? stored : null;
+    const point = readHudPosition();
     const current = posRef.current;
     if ((point === null) !== (current === null) || (point && current && (point.x !== current.x || point.y !== current.y))) {
       posRef.current = point;
@@ -1192,11 +1126,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
             return;
           }
           setCollapsed(false);
-          try {
-            window.localStorage.setItem(HUD_COLLAPSE_KEY, '0');
-          } catch (error) {
-            /* ignore */
-          }
+          writeHudCollapsed(false);
         }
       }
     );
@@ -1223,11 +1153,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
             onClick: () => {
               logEvent('debug', 'hud', 'collapse', { dir: collapseDir });
               setCollapsed(true);
-              try {
-                window.localStorage.setItem(HUD_COLLAPSE_KEY, '1');
-              } catch (error) {
-                /* ignore */
-              }
+              writeHudCollapsed(true);
             }
           },
           h(Icon, { name: collapseDir, size: 14 })

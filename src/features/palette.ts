@@ -10,7 +10,7 @@ import type { Settings } from '../types';
 import { comboDisplay, comboFromEvent, comboHasModifier, isComposingEvent, matchCombo, type KeyEventLike } from '../core/combos';
 import { hasBlockingDialog } from '../core/dom';
 import { logEvent } from '../core/log';
-import { fallbackHook } from '../core/schedule';
+import { fallbackHook } from '../core/hooks';
 import { shortcutState } from '../core/state';
 import { EMPTY_CATALOG } from '../core/settings-catalog';
 import type { SettingEntry, SettingsCatalogSnapshot } from '../core/settings-catalog';

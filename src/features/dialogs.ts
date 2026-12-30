@@ -1,7 +1,7 @@
 /** The rename dialog and the session-actions dialog (archive / delete). */
 import type { Translate, UseHook } from '../host';
 import { isComposingEvent } from '../core/combos';
-import { fallbackHook } from '../core/schedule';
+import { fallbackHook } from '../core/hooks';
 import { h, useEffect, useRef, useState } from '../runtime';
 import { Icon } from '../ui/icons';
 

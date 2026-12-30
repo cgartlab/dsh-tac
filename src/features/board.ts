@@ -11,9 +11,11 @@ import type { AppearanceMap } from '../ui/appearance';
 import { ICONS, PALETTE, hexToRgba, loadAppearance, paletteFor, saveAppearance } from '../ui/appearance';
 import { Icon, RunRing } from '../ui/icons';
 import { MODIFIER_LABELS } from '../core/combos';
-import type { SessionListSnapshot, SessionStatusMap, SessionSummary, WorkspaceSnapshot, WorkspaceView } from '../core/snapshot';
-import { fallbackHook, type PresetSnapshot, type ScheduleSnapshot } from '../core/schedule';
-import { PROJECT_COLUMNS, SORT_DIR_DEFAULT, compareVersions, parseVersion, relTime, sessionTitleOf, statusInfo, workspaceLabel, type ProjectColumn, type SessionStatusLike, type StatusInfo } from './format';
+import type { SessionListSnapshot, SessionStatusLike, SessionStatusMap, SessionSummary, WorkspaceSnapshot, WorkspaceView } from '../core/snapshot';
+import { PROJECT_COLUMNS, SORT_DIR_DEFAULT, compareVersions, parseVersion, versionSortKey, type ProjectColumn } from './board-model';
+import { fallbackHook } from '../core/hooks';
+import { type PresetSnapshot, type ScheduleSnapshot } from '../core/schedule';
+import { relTime, sessionTitleOf, statusInfo, workspaceLabel, type StatusInfo } from './format';
 import { mergeSettings } from '../core/settings';
 import type { BoardGroupBy } from '../types';
 import { fetchRepoStats, type RepoStats } from '../core/github';
@@ -98,18 +100,6 @@ const BUILTIN_PRESET_COPY: Record<string, string> = {
   minimal: 'preset.minimal',
   cordis: 'preset.cordis'
 };
-
-/** Numeric sort key for a dotted version string, so `1.10` sorts after `1.9` (a plain
- *  string comparison would not). Segments are padded to a fixed count so different-length
- *  versions compare numerically (missing segments count as 0, matching compareVersions).
- *  Unknown/`—` maps to -1 and sinks to the bottom. Pre-release suffixes are ignored. */
-function versionSortKey(value: string | undefined): number {
-  const parts = parseVersion(value);
-  if (!parts) return -1;
-  let key = 0;
-  for (let i = 0; i < 6; i += 1) key = key * 1000 + (parts[i] || 0);
-  return key;
-}
 
 const NO_AUTO = new Set<string>();
 const EMPTY_REPOS: Record<string, GithubRepoSetting> = {};

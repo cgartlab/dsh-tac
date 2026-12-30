@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from '../constants';
 import type { Translate, UseHook } from '../host';
 import { h, useEffect, useRef, useState } from '../runtime';
 import type { Settings, UiStore } from '../types';
-import { fallbackHook } from '../core/schedule';
+import { fallbackHook } from '../core/hooks';
 import { Icon } from '../ui/icons';
 import { findChatScroller } from './chat-dom';
 import { sessionTitleOf } from './format';
