@@ -5326,7 +5326,6 @@
     collapsedStateRef.current = collapsed;
     const autoDockRef = useRef(false);
     const [reserveKind, setReserveKind] = useState(null);
-    const sidebarSavedRef = useRef(null);
     const [hiddenOnce, setHiddenOnce] = useState(false);
     const prevReserveRef = useRef(null);
     const [hideMenu, setHideMenu] = useState(false);
@@ -5737,8 +5736,7 @@
       };
       const applyDockPos = () => {
         if (dragRef.current) return;
-        const saved = sidebarSavedRef.current;
-        const next = reservePos(saved && saved.pos, lastKind || "sidebar");
+        const next = reservePos(posRef.current, lastKind || "sidebar");
         posRef.current = next;
         setPos(next);
       };
@@ -5758,7 +5756,6 @@
         const first = !autoDockRef.current;
         if (first) {
           autoDockRef.current = true;
-          sidebarSavedRef.current = { pos: posRef.current ? Object.assign({}, posRef.current) : null, collapsed: collapsedStateRef.current };
           setCollapsed(true);
           logEvent("info", "hud", "dock", { kind });
         }
@@ -5771,16 +5768,19 @@
         lastKind = null;
         setReserveKind(null);
         clearDockTimers();
-        const saved = sidebarSavedRef.current;
-        sidebarSavedRef.current = null;
-        if (saved) {
-          setCollapsed(Boolean(saved.collapsed));
-          if (saved.pos) {
-            posRef.current = Object.assign({}, saved.pos);
-            setPos(Object.assign({}, saved.pos));
-          }
+        let collapsedNext = Boolean(config.hud.defaultCollapsed);
+        try {
+          const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
+          if (saved === "1") collapsedNext = true;
+          else if (saved === "0") collapsedNext = false;
+        } catch (error) {
         }
-        logEvent("info", "hud", "restore", { hadSaved: Boolean(saved) });
+        const stored = loadJson(HUD_POS_KEY, null);
+        const point = stored && typeof stored.x === "number" ? stored : null;
+        setCollapsed(collapsedNext);
+        posRef.current = point;
+        setPos(point);
+        logEvent("info", "hud", "restore", { collapsed: collapsedNext, hadPos: Boolean(point) });
       };
       let sample = null;
       const tick = () => {
@@ -5937,6 +5937,24 @@
       prevCurrentRef.current = currentId;
       if (previous !== void 0 && previous !== currentId) setLocalSpot({ id: currentId, at: Date.now() });
     }, [currentId]);
+    useEffect(() => {
+      if (!currentId || dragRef.current || autoDockRef.current) return;
+      let canonicalCollapsed = Boolean(config.hud.defaultCollapsed);
+      try {
+        const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
+        if (saved === "1") canonicalCollapsed = true;
+        else if (saved === "0") canonicalCollapsed = false;
+      } catch (error) {
+      }
+      if (collapsedStateRef.current !== canonicalCollapsed) setCollapsed(canonicalCollapsed);
+      const stored = loadJson(HUD_POS_KEY, null);
+      const point = stored && typeof stored.x === "number" ? stored : null;
+      const current = posRef.current;
+      if (point === null !== (current === null) || point && current && (point.x !== current.x || point.y !== current.y)) {
+        posRef.current = point;
+        setPos(point);
+      }
+    }, [currentId, config.hud.defaultCollapsed]);
     const localSpotAt = localSpot.at || 0;
     const focusSpotAt = focusSnap && focusSnap.at || 0;
     const useLocalSpot = Boolean(localSpot.id) && localSpotAt >= focusSpotAt;

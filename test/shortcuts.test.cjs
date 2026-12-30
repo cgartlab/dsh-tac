@@ -4482,6 +4482,48 @@ test('the running bar is marked live and Alt+E restores a temporary hide', () =>
   assert.ok(harness.doc.querySelector('.pbx-hud'), 'Alt+E brings it back without waiting for a layout change');
 });
 
+test('switching sessions keeps the floating list on the global state and position', () => {
+  /* The list is one global surface, not a per-session widget: switching to another session must
+     align it with the state the user set for the current one, never with what that other session
+     happened to leave behind. */
+  const harness = createHarness();
+  harness.window.localStorage.setItem('pbx.hud.collapsed', '1');
+  harness.window.localStorage.setItem('pbx.hud.pos', JSON.stringify({ x: 620, y: 280 }));
+  const settings = harness.settingsStore.getSnapshot();
+  harness.settingsStore.set({ hud: Object.assign({}, settings.hud, { defaultPosition: 'last' }) });
+  const hud = harness.mountHud('hud');
+  hud.render();
+  let root = harness.doc.querySelector('.pbx-hud');
+  assert.ok(/collapsed/.test(root.className), 'starts collapsed');
+  assert.equal(root.style.left, '620px', 'at the global x');
+
+  /* Another session's canonical state: expanded at a different spot. */
+  harness.window.localStorage.setItem('pbx.hud.collapsed', '0');
+  harness.window.localStorage.setItem('pbx.hud.pos', JSON.stringify({ x: 410, y: 190 }));
+  harness.patchSessions((sessions) => {
+    delete sessions.byId.s2.retainedBy;
+    sessions.byId.s1.retainedBy = { mainView: 1 };
+  });
+  hud.render();
+  root = harness.doc.querySelector('.pbx-hud');
+  assert.equal(/collapsed/.test(root.className), false, 'the list expands to match');
+  assert.equal(root.style.left, '410px', 'and moves to the global x');
+  assert.equal(root.style.top, '190px', 'and the global y');
+});
+
+test('leaving a reservation restores the canonical global state, not a stale dock-time snapshot', () => {
+  const harness = createHarness();
+  const { hud, openSidebar, closeSidebar } = mountSidebarHud(harness);
+  openSidebar();
+  /* While docked against the sidebar the user clicks the bar to expand the list. */
+  harness.doc.querySelector('.pbx-hud').props.onClick({ stopPropagation() {} });
+  hud.render();
+  assert.equal(harness.window.localStorage.getItem('pbx.hud.collapsed'), '0', 'the choice is saved globally');
+
+  closeSidebar();
+  assert.equal(/collapsed/.test(harness.doc.querySelector('.pbx-hud').className), false, 'restore honours the choice made while docked');
+});
+
 test('the floating list says what the running timer counts', () => {
   /* Both kinds of row share the timer column: a running row counts up from when it started, an
      idle one says how long ago it moved. The running one used to print `14:13`, which sits next

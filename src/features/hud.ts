@@ -130,11 +130,6 @@ interface DragState {
   startY: number;
 }
 
-interface DockSaved {
-  pos: Point | null;
-  collapsed: boolean;
-}
-
 interface BoxState {
   collapsed: boolean | null;
   width: number;
@@ -207,7 +202,6 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
      the left sidebar does not (its corner is free), so the sidebar keeps the pre-0.6.7 rule of
      "collapse in place unless the user chose a remembered position". */
   const [reserveKind, setReserveKind] = useState<ReserveKind | null>(null);
-  const sidebarSavedRef = useRef<DockSaved | null>(null);
   /* Hide-for-now is deliberately in memory only: a layout change or Alt+E brings the list back.
      Hide-permanently goes through saveSettings and turns off `hud.enabled` like the settings row. */
   const [hiddenOnce, setHiddenOnce] = useState(false);
@@ -678,8 +672,7 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     const applyDockPos = (): void => {
       /* A drag in progress owns the position; the next reservation change re-anchors. */
       if (dragRef.current) return;
-      const saved = sidebarSavedRef.current;
-      const next = reservePos(saved && saved.pos, lastKind || 'sidebar');
+      const next = reservePos(posRef.current, lastKind || 'sidebar');
       posRef.current = next;
       setPos(next);
     };
@@ -701,7 +694,6 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       const first = !autoDockRef.current;
       if (first) {
         autoDockRef.current = true;
-        sidebarSavedRef.current = { pos: posRef.current ? Object.assign({}, posRef.current) : null, collapsed: collapsedStateRef.current };
         setCollapsed(true);
         logEvent('info', 'hud', 'dock', { kind });
       }
@@ -717,16 +709,23 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
       lastKind = null;
       setReserveKind(null);
       clearDockTimers();
-      const saved = sidebarSavedRef.current;
-      sidebarSavedRef.current = null;
-      if (saved) {
-        setCollapsed(Boolean(saved.collapsed));
-        if (saved.pos) {
-          posRef.current = Object.assign({}, saved.pos);
-          setPos(Object.assign({}, saved.pos));
-        }
+      /* Always restore from the canonical global choice, not a snapshot taken when docking began:
+         a session switch or a transient layout change while docked made that snapshot stale, so
+         the list came back matching whichever session happened to be active at dock time. */
+      let collapsedNext = Boolean(config.hud.defaultCollapsed);
+      try {
+        const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
+        if (saved === '1') collapsedNext = true;
+        else if (saved === '0') collapsedNext = false;
+      } catch (error) {
+        /* ignore */
       }
-      logEvent('info', 'hud', 'restore', { hadSaved: Boolean(saved) });
+      const stored = loadJson<Point | null>(HUD_POS_KEY, null);
+      const point = stored && typeof stored.x === 'number' ? stored : null;
+      setCollapsed(collapsedNext);
+      posRef.current = point;
+      setPos(point);
+      logEvent('info', 'hud', 'restore', { collapsed: collapsedNext, hadPos: Boolean(point) });
     };
     /* The grid template and the collapsed attribute are authoritative, so act on them at once.
        A measured column width is the animated one, so require the same reading twice before
@@ -897,6 +896,29 @@ export function FloatingStatus(props: FloatingStatusProps): unknown {
     prevCurrentRef.current = currentId;
     if (previous !== undefined && previous !== currentId) setLocalSpot({ id: currentId, at: Date.now() });
   }, [currentId]);
+
+  /* The floating list is one global surface, not per-session state: switching sessions must never
+     leave it collapsed or parked where another session left it. localStorage is the canonical user
+     choice; re-assert it only when it differs, so an ordinary switch causes no extra render. */
+  useEffect(() => {
+    if (!currentId || dragRef.current || autoDockRef.current) return;
+    let canonicalCollapsed = Boolean(config.hud.defaultCollapsed);
+    try {
+      const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
+      if (saved === '1') canonicalCollapsed = true;
+      else if (saved === '0') canonicalCollapsed = false;
+    } catch (error) {
+      /* ignore */
+    }
+    if (collapsedStateRef.current !== canonicalCollapsed) setCollapsed(canonicalCollapsed);
+    const stored = loadJson<Point | null>(HUD_POS_KEY, null);
+    const point = stored && typeof stored.x === 'number' ? stored : null;
+    const current = posRef.current;
+    if ((point === null) !== (current === null) || (point && current && (point.x !== current.x || point.y !== current.y))) {
+      posRef.current = point;
+      setPos(point);
+    }
+  }, [currentId, config.hud.defaultCollapsed]);
 
   const localSpotAt = localSpot.at || 0;
   const focusSpotAt = (focusSnap && focusSnap.at) || 0;

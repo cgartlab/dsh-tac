@@ -344,3 +344,10 @@ template, so tests must put a value (not the whole `grid-template-columns: …` 
   sidebar, or opening one when none was active) restores it, and `Alt+E` always brings it back.
   **Hide permanently** sets `hud.enabled = false` through `saveSettings`, exactly like the
   settings toggle.
+
+**Global presentation state.** The HUD is one global surface, not per-session state: its
+collapsed flag (`HUD_COLLAPSE_KEY`) and position (`HUD_POS_KEY`) live in localStorage and are
+shared by every session. On a session change, and whenever a `sidebar` / `board` reservation
+clears, the HUD re-asserts that canonical choice instead of a snapshot captured when docking
+began — otherwise a session switch or a transient layout change while docked could bring back
+the state of whichever session happened to be active at that moment.
