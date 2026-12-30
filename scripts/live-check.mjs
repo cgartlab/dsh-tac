@@ -155,12 +155,14 @@ try {
     const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), left: Math.round(r.left) } }
     const hud = document.querySelector('.pbx-hud')
     const column = document.querySelector('[data-rightbar-col]')
+    const sidebar = document.querySelector('[class*="_sidebarCol"]')
     const frames = [...document.querySelectorAll('[data-rightbar-collapsed], [class*="_frame"]')].slice(0, 4)
     const fullscreen = Boolean(document.querySelector('[data-sidebar-right-panel="fullscreen"], [data-rightbar-fullscreen]'))
     const hub = hud && column ? { hud: hud.getBoundingClientRect(), column: column.getBoundingClientRect() } : null
     return {
       hud: hud ? { className: hud.className, rect: rect(hud), style: hud.getAttribute('style') } : null,
       column: rect(column),
+      sidebar: rect(sidebar),
       panelExpanded: frames.length ? !frames[0].hasAttribute('data-rightbar-collapsed') : null,
       fullscreen,
       capsuleTitle: document.querySelector('.pbx-capsule')?.getAttribute('title') ?? null,
@@ -205,7 +207,13 @@ try {
   await pressOption('KeyN', 'n', 78)
   await sleep(2600)
   const closed = await snapshot()
-  check('Alt+N again closes the column and the pill returns to its anchor', closed.column && closed.column.w < 40 && closed.hud && /default/.test(closed.hud.className) && !closed.overlap, closed.hud ? closed.hud.className + ' x=' + closed.hud.rect.x : 'no hud')
+  /* After the board closes the pill rests on whatever surface is left: an expanded native
+     sidebar now claims it (a narrow tab flush with that column's right edge), otherwise it
+     returns to its default anchor. */
+  const sidebarOpen = Boolean(closed.sidebar && closed.sidebar.w >= 60)
+  const tuckedAtSidebar = Boolean(closed.hud && /tucked/.test(closed.hud.className) && sidebarOpen && Math.abs(closed.hud.rect.x - closed.sidebar.right) <= 2)
+  const backAtAnchor = Boolean(closed.hud && /default/.test(closed.hud.className) && !closed.overlap)
+  check('Alt+N again closes the column and the pill rests where the sidebar leaves it', closed.column && closed.column.w < 40 && closed.hud && closed.overlap === false && (tuckedAtSidebar || backAtAnchor), closed.hud ? closed.hud.className + ' x=' + closed.hud.rect.x + (sidebarOpen ? ' sidebar.right=' + closed.sidebar.right : '') : 'no hud')
 
   /* --- half board --- */
   await pressOption('KeyB', 'b', 66)
