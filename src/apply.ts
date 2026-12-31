@@ -31,7 +31,8 @@ import { FloatingStatus } from './features/hud';
 import { RenameDialog, SessionMenuDialog } from './features/dialogs';
 import { SettingsPage } from './features/settings';
 import { NotificationDock, NotificationWatcher, ToastStack, sessionFailureReason, showSystemNotification } from './features/notifications';
-import { BoardSessionGuard, type BoardState } from './features/guard';
+import { BoardSessionGuard } from './features/guard';
+import type { BoardState } from './core/snapshot';
 
 export const INJECT = ['slots', 'locale', 'uiWorkspace', 'remote', 'remote:session', 'remote:schedule', 'remote:agentPresets', 'sidebarRight', 'sidebarRightTabs', 'layout'];
 

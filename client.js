@@ -458,9 +458,6 @@
       }
     };
   }
-  function fallbackHook() {
-    return ((_selector) => null);
-  }
 
   // src/core/lifecycle.ts
   var disposed = false;
@@ -2828,6 +2825,67 @@
     });
   }
 
+  // src/features/board-model.ts
+  var PROJECT_COLUMNS = [
+    { key: "total", labelKey: "settings.pc.total", type: "#", hintKey: "col.hint.total" },
+    { key: "issues", labelKey: "settings.pc.issues", type: "#", hintKey: "col.hint.issues" },
+    { key: "prs", labelKey: "settings.pc.prs", type: "#", hintKey: "col.hint.prs" },
+    { key: "localVersion", labelKey: "settings.pc.localVersion", type: "#", hintKey: "col.hint.localVersion" },
+    { key: "latestVersion", labelKey: "settings.pc.latestVersion", type: "#", hintKey: "col.hint.latestVersion" },
+    { key: "lastUpdated", labelKey: "settings.pc.lastUpdated", type: "◷", hintKey: "col.hint.lastUpdated" }
+  ];
+  function compareVersions(a, b) {
+    const aParts = parseVersion(a);
+    const bParts = parseVersion(b);
+    if (aParts === null && bParts === null) return 0;
+    if (aParts === null) return 1;
+    if (bParts === null) return -1;
+    const len = Math.max(aParts.length, bParts.length);
+    for (let i = 0; i < len; i += 1) {
+      const x = aParts[i] || 0;
+      const y = bParts[i] || 0;
+      if (x < y) return -1;
+      if (x > y) return 1;
+    }
+    return 0;
+  }
+  function parseVersion(value) {
+    if (!value) return null;
+    const match = /^[vV]?(\d+(?:\.\d+)*)/.exec(value.trim());
+    if (!match) return null;
+    return match[1].split(".").map((part) => Number(part) || 0);
+  }
+  function versionSortKey(value) {
+    const parts = parseVersion(value);
+    if (!parts) return -1;
+    let key = 0;
+    for (let i = 0; i < 6; i += 1) key = key * 1e3 + (parts[i] || 0);
+    return key;
+  }
+  var SORT_DIR_DEFAULT = {
+    title: "asc",
+    project: "asc",
+    status: "desc",
+    kind: "asc",
+    running: "desc",
+    current: "desc",
+    preset: "asc",
+    updatedAt: "desc",
+    name: "asc",
+    appearance: "asc",
+    total: "desc",
+    issues: "desc",
+    prs: "desc",
+    localVersion: "desc",
+    latestVersion: "desc",
+    lastUpdated: "desc"
+  };
+
+  // src/core/hooks.ts
+  function fallbackHook() {
+    return ((_selector) => null);
+  }
+
   // src/features/format.ts
   function workspaceLabel(title, t) {
     if (!title || title === "default-workspace") return t("workspace.default");
@@ -2859,53 +2917,6 @@
     if (days < 365) return t("time.day", { n: days });
     return t("time.year", { n: Math.floor(days / 365) });
   }
-  var PROJECT_COLUMNS = [
-    { key: "total", labelKey: "settings.pc.total", type: "#", hintKey: "col.hint.total" },
-    { key: "issues", labelKey: "settings.pc.issues", type: "#", hintKey: "col.hint.issues" },
-    { key: "prs", labelKey: "settings.pc.prs", type: "#", hintKey: "col.hint.prs" },
-    { key: "localVersion", labelKey: "settings.pc.localVersion", type: "#", hintKey: "col.hint.localVersion" },
-    { key: "latestVersion", labelKey: "settings.pc.latestVersion", type: "#", hintKey: "col.hint.latestVersion" },
-    { key: "lastUpdated", labelKey: "settings.pc.lastUpdated", type: "◷", hintKey: "col.hint.lastUpdated" }
-  ];
-  function compareVersions(a, b) {
-    const aParts = parseVersion(a);
-    const bParts = parseVersion(b);
-    if (aParts === null && bParts === null) return 0;
-    if (aParts === null) return 1;
-    if (bParts === null) return -1;
-    const len = Math.max(aParts.length, bParts.length);
-    for (let i = 0; i < len; i += 1) {
-      const x = aParts[i] || 0;
-      const y = bParts[i] || 0;
-      if (x < y) return -1;
-      if (x > y) return 1;
-    }
-    return 0;
-  }
-  function parseVersion(value) {
-    if (!value) return null;
-    const match = /^[vV]?(\d+(?:\.\d+)*)/.exec(value.trim());
-    if (!match) return null;
-    return match[1].split(".").map((part) => Number(part) || 0);
-  }
-  var SORT_DIR_DEFAULT = {
-    title: "asc",
-    project: "asc",
-    status: "desc",
-    kind: "asc",
-    running: "desc",
-    current: "desc",
-    preset: "asc",
-    updatedAt: "desc",
-    name: "asc",
-    appearance: "asc",
-    total: "desc",
-    issues: "desc",
-    prs: "desc",
-    localVersion: "desc",
-    latestVersion: "desc",
-    lastUpdated: "desc"
-  };
 
   // src/core/github.ts
   var REQUEST_TIMEOUT_MS = 8e3;
@@ -2988,13 +2999,6 @@
     minimal: "preset.minimal",
     cordis: "preset.cordis"
   };
-  function versionSortKey(value) {
-    const parts = parseVersion(value);
-    if (!parts) return -1;
-    let key = 0;
-    for (let i = 0; i < 6; i += 1) key = key * 1e3 + (parts[i] || 0);
-    return key;
-  }
   var NO_AUTO2 = /* @__PURE__ */ new Set();
   var EMPTY_REPOS = {};
   function ProjectBoard(props) {
@@ -5228,16 +5232,45 @@
     );
   }
 
-  // src/features/hud.ts
-  function fmtElapsed(milliseconds, t) {
-    const total = Math.max(0, Math.floor(milliseconds / 1e3));
-    const hours = Math.floor(total / 3600);
-    const minutes = Math.floor(total % 3600 / 60);
-    const seconds = total % 60;
-    const pad = (value) => String(value).padStart(2, "0");
-    if (hours > 0) return t("time.elapsedHour", { h: hours, m: pad(minutes) });
-    return t("time.elapsedMin", { m: minutes, s: pad(seconds) });
+  // src/core/hud-state.ts
+  function readHudCollapsed() {
+    try {
+      const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
+      if (saved === "1") return true;
+      if (saved === "0") return false;
+    } catch (error) {
+    }
+    return null;
   }
+  function writeHudCollapsed(next) {
+    try {
+      window.localStorage.setItem(HUD_COLLAPSE_KEY, next ? "1" : "0");
+    } catch (error) {
+    }
+  }
+  function clearHudCollapsed() {
+    try {
+      window.localStorage.removeItem(HUD_COLLAPSE_KEY);
+    } catch (error) {
+    }
+  }
+  function readHudPosition() {
+    const value = loadJson(HUD_POS_KEY, null);
+    return value && typeof value.x === "number" ? value : null;
+  }
+  function writeHudPosition(point) {
+    saveJson(HUD_POS_KEY, point);
+  }
+  function clearHudState() {
+    try {
+      window.localStorage.removeItem(HUD_COLLAPSE_KEY);
+      window.localStorage.removeItem(HUD_POS_KEY);
+      window.localStorage.removeItem(HUD_STARTS_KEY);
+    } catch (error) {
+    }
+  }
+
+  // src/features/hud-geometry.ts
   function hudContentTop() {
     try {
       const anchor = document.querySelector("[data-chat-anchor-key]");
@@ -5272,6 +5305,17 @@
       return null;
     }
   }
+
+  // src/features/hud.ts
+  function fmtElapsed(milliseconds, t) {
+    const total = Math.max(0, Math.floor(milliseconds / 1e3));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor(total % 3600 / 60);
+    const seconds = total % 60;
+    const pad = (value) => String(value).padStart(2, "0");
+    if (hours > 0) return t("time.elapsedHour", { h: hours, m: pad(minutes) });
+    return t("time.elapsedMin", { m: minutes, s: pad(seconds) });
+  }
   var NO_AUTO3 = /* @__PURE__ */ new Set();
   function FloatingStatus(props) {
     const { useSessions, useSessionStatus, useWorkspaces, t, openSession, saveSettings } = props;
@@ -5294,21 +5338,15 @@
     );
     const [now, setNow] = useState(() => Date.now());
     const [collapsed, setCollapsed] = useState(() => {
-      try {
-        const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
-        if (saved === "1") return true;
-        if (saved === "0") return false;
-      } catch (error) {
-      }
-      return Boolean(config.hud.defaultCollapsed);
+      const saved = readHudCollapsed();
+      return saved === null ? Boolean(config.hud.defaultCollapsed) : saved;
     });
     const [mounted, setMounted] = useState(() => config.hud.enabled !== false);
     const [swap, setSwap] = useState("");
     const [collapseDir, setCollapseDir] = useState("down");
     const swapTimersRef = useRef([]);
     const [pos, setPos] = useState(() => {
-      const value = loadJson(HUD_POS_KEY, null);
-      return value && typeof value.x === "number" ? value : null;
+      return readHudPosition();
     });
     const [dragging, setDragging] = useState(false);
     const [hasDragged, setHasDragged] = useState(false);
@@ -5373,10 +5411,7 @@
         ];
       };
       const persist = (next) => {
-        try {
-          window.localStorage.setItem(HUD_COLLAPSE_KEY, next ? "1" : "0");
-        } catch (error) {
-        }
+        writeHudCollapsed(next);
       };
       const onToggle = () => {
         const current = configRef.current || DEFAULT_SETTINGS;
@@ -5420,7 +5455,7 @@
         };
         if (next.x !== current.x || next.y !== current.y) {
           setPos(next);
-          saveJson(HUD_POS_KEY, next);
+          writeHudPosition(next);
         }
       };
       clamp();
@@ -5439,10 +5474,7 @@
     useEffect(() => {
       if (prevDefaultCollapsedRef.current === config.hud.defaultCollapsed) return;
       prevDefaultCollapsedRef.current = config.hud.defaultCollapsed;
-      try {
-        window.localStorage.removeItem(HUD_COLLAPSE_KEY);
-      } catch (error) {
-      }
+      clearHudCollapsed();
       setCollapsed(Boolean(config.hud.defaultCollapsed));
     }, [config.hud.defaultCollapsed]);
     useEffect(() => {
@@ -5542,7 +5574,7 @@
         }
         if (!hudDragMovedRef.current) return;
         setHasDragged(true);
-        if (posRef.current) saveJson(HUD_POS_KEY, posRef.current);
+        if (posRef.current) writeHudPosition(posRef.current);
         if (config.hud.defaultPosition !== "last" && typeof saveSettings === "function") {
           const next = cloneJson(config);
           next.hud = Object.assign({}, next.hud, { defaultPosition: "last" });
@@ -5646,7 +5678,7 @@
             y: bottomAnchored ? Math.max(gap, window.innerHeight - height - gap) : current.y
           };
           setPos(next);
-          saveJson(HUD_POS_KEY, next);
+          writeHudPosition(next);
         }
       }
       prevBoxRef.current = { collapsed, width, height, x: rect.left, y: rect.top };
@@ -5768,15 +5800,9 @@
         lastKind = null;
         setReserveKind(null);
         clearDockTimers();
-        let collapsedNext = Boolean(config.hud.defaultCollapsed);
-        try {
-          const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
-          if (saved === "1") collapsedNext = true;
-          else if (saved === "0") collapsedNext = false;
-        } catch (error) {
-        }
-        const stored = loadJson(HUD_POS_KEY, null);
-        const point = stored && typeof stored.x === "number" ? stored : null;
+        const saved = readHudCollapsed();
+        const collapsedNext = saved === null ? Boolean(config.hud.defaultCollapsed) : saved;
+        const point = readHudPosition();
         setCollapsed(collapsedNext);
         posRef.current = point;
         setPos(point);
@@ -5939,16 +5965,10 @@
     }, [currentId]);
     useEffect(() => {
       if (!currentId || dragRef.current || autoDockRef.current) return;
-      let canonicalCollapsed = Boolean(config.hud.defaultCollapsed);
-      try {
-        const saved = window.localStorage.getItem(HUD_COLLAPSE_KEY);
-        if (saved === "1") canonicalCollapsed = true;
-        else if (saved === "0") canonicalCollapsed = false;
-      } catch (error) {
-      }
+      const savedCollapse = readHudCollapsed();
+      const canonicalCollapsed = savedCollapse === null ? Boolean(config.hud.defaultCollapsed) : savedCollapse;
       if (collapsedStateRef.current !== canonicalCollapsed) setCollapsed(canonicalCollapsed);
-      const stored = loadJson(HUD_POS_KEY, null);
-      const point = stored && typeof stored.x === "number" ? stored : null;
+      const point = readHudPosition();
       const current = posRef.current;
       if (point === null !== (current === null) || point && current && (point.x !== current.x || point.y !== current.y)) {
         posRef.current = point;
@@ -6187,10 +6207,7 @@
               return;
             }
             setCollapsed(false);
-            try {
-              window.localStorage.setItem(HUD_COLLAPSE_KEY, "0");
-            } catch (error) {
-            }
+            writeHudCollapsed(false);
           }
         }
       );
@@ -6217,10 +6234,7 @@
               onClick: () => {
                 logEvent("debug", "hud", "collapse", { dir: collapseDir });
                 setCollapsed(true);
-                try {
-                  window.localStorage.setItem(HUD_COLLAPSE_KEY, "1");
-                } catch (error) {
-                }
+                writeHudCollapsed(true);
               }
             },
             h(Icon, { name: collapseDir, size: 14 })
@@ -6823,10 +6837,8 @@
     };
     const resetAll = () => {
       saveSettings(cloneJson(DEFAULT_SETTINGS));
+      clearHudState();
       try {
-        window.localStorage.removeItem(HUD_COLLAPSE_KEY);
-        window.localStorage.removeItem(HUD_POS_KEY);
-        window.localStorage.removeItem(HUD_STARTS_KEY);
         window.localStorage.removeItem(BOARD_WIDTH_KEY);
         window.dispatchEvent(new Event("pbx-hud-reset"));
       } catch (error) {

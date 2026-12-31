@@ -1,16 +1,17 @@
 /** The plugin's settings page: shortcut recording, header buttons, behaviour, logs and data. */
-import { BOARD_WIDTH_KEY, DEFAULT_SETTINGS, HUD_COLLAPSE_KEY, HUD_POS_KEY, HUD_STARTS_KEY, LOG_KEY, SHORTCUT_LABEL_KEYS, STORE_KEY } from '../constants';
+import { BOARD_WIDTH_KEY, DEFAULT_SETTINGS, LOG_KEY, SHORTCUT_LABEL_KEYS, STORE_KEY } from '../constants';
+import { clearHudState } from '../core/hud-state';
 import type { Translate, UseHook } from '../host';
 import { comboDisplay, comboFromEvent, comboHasModifier, isComposingEvent, MODIFIER_LABELS } from '../core/combos';
 import { cloneJson } from '../core/json';
 import { logEvent } from '../core/log';
-import { fallbackHook } from '../core/schedule';
+import { fallbackHook } from '../core/hooks';
 import { shortcutState } from '../core/state';
 import { fetchRepoStats } from '../core/github';
 import { h, useEffect, useRef, useState } from '../runtime';
 import type { LogEntry, Settings, ShortcutAction, GithubRepoSetting } from '../types';
 import type { SaveSettings } from '../core/header-drag';
-import { PROJECT_COLUMNS } from './format';
+import { PROJECT_COLUMNS } from './board-model';
 import type { WorkspaceSnapshot } from '../core/snapshot';
 
 export interface SettingsPageProps {
@@ -227,10 +228,8 @@ export function SettingsPage(props: SettingsPageProps): unknown {
   };
   const resetAll = (): void => {
     saveSettings(cloneJson(DEFAULT_SETTINGS));
+    clearHudState();
     try {
-      window.localStorage.removeItem(HUD_COLLAPSE_KEY);
-      window.localStorage.removeItem(HUD_POS_KEY);
-      window.localStorage.removeItem(HUD_STARTS_KEY);
       window.localStorage.removeItem(BOARD_WIDTH_KEY);
       window.dispatchEvent(new Event('pbx-hud-reset'));
     } catch (error) {

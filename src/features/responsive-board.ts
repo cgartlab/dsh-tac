@@ -1,7 +1,7 @@
 /** Right-pane board host: swaps between the compact and the full board on the pane's width. */
 import { DEFAULT_SETTINGS } from '../constants';
 import type { UseHook } from '../host';
-import { fallbackHook } from '../core/schedule';
+import { fallbackHook } from '../core/hooks';
 import { h, useEffect, useRef, useState } from '../runtime';
 import type { Settings } from '../types';
 import { ProjectBoard, type ProjectBoardProps } from './board';

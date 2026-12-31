@@ -55,3 +55,17 @@ export interface SessionListSnapshot {
 
 /** The session-status map: session id → status. */
 export type SessionStatusMap = Map<string, SessionStatusLike>;
+
+/**
+ * Presentation of the native right-pane board, captured across session switches.
+ *
+ * `mode` is a closed set of size buckets rather than an arbitrary string: narrow is a fixed
+ * width, half is viewport-proportional, full is the host's fullscreen overlay. `width` carries
+ * the measured pane width because a pane dragged wider than half but not fullscreen falls
+ * outside those buckets, and a restore must not turn it into a 100% fullscreen overlay.
+ */
+export interface BoardState {
+  open: boolean;
+  mode: 'narrow' | 'half' | 'full' | null;
+  width?: number;
+}

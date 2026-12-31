@@ -7,7 +7,7 @@ import { comboDisplay } from '../core/combos';
 import { type HeaderDragState, type SaveSettings, startHeaderButtonDrag } from '../core/header-drag';
 import { headerClickBlocked } from '../core/state';
 import { centreColumnElement, hostCentreColumnWidth } from '../core/dom';
-import { fallbackHook } from '../core/schedule';
+import { fallbackHook } from '../core/hooks';
 import { Icon, RunRing } from '../ui/icons';
 import { jumpUserMessage } from './chat-nav';
 import { sessionTitleOf, statusInfo } from './format';

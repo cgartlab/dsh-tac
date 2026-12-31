@@ -488,3 +488,14 @@ test('the collapsed bar glows without changing its geometry on hover', () => {
   assert.doesNotMatch(source, /\.pbx-hud\.collapsed:hover\{[^}]*(?:width|height|transform|padding)/);
   assert.doesNotMatch(source, /\.pbx-hud\.tucked:hover/);
 });
+
+test('HUD presentation state has one owner and board size modes are a closed set', () => {
+  /* The floating list is a global surface: scattering its collapsed/position localStorage
+     access across components let stale snapshots reappear on session switches. All reads and
+     writes now go through core/hud-state.ts, and BoardState.mode is a compiler-checked union. */
+  const hud = fs.readFileSync(path.join(root, 'src/features/hud.ts'), 'utf8');
+  const snapshot = fs.readFileSync(path.join(root, 'src/core/snapshot.ts'), 'utf8');
+  assert.doesNotMatch(hud, /HUD_COLLAPSE_KEY|HUD_POS_KEY/, 'the HUD component never touches storage keys directly');
+  assert.match(hud, /from '\.\.\/core\/hud-state'/, 'it uses the single state module');
+  assert.match(snapshot, /mode: 'narrow' \| 'half' \| 'full' \| null/, 'board size buckets are checked by the compiler');
+});
