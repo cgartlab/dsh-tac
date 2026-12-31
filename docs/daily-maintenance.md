@@ -9,9 +9,11 @@
 | --- | --- |
 | 时间 | 每天 **09:00（Asia/Shanghai）** |
 | 标题 | 同步 main 分支并巡检修复插件 |
-| 任务 id | `schedule-acac5041-2e65-4873-ad03-1c7ab5d5f6f0` |
-| 投递目标 | 固定投递到本维护会话（`this_session`），cwd `/Users/chenyang/Documents/github-repos/dsh-project-board`（mac-mbp） |
-| 授权范围 | 同步 main、只读巡检（macOS 兼容 + 全功能回归）、修有证据的问题并重建产物、推独立分支 + 开 PR；**不直接 push main、不自动合并任何 PR** |
+| 任务 id | `schedule-73661e67-1ff8-41fb-aea9-f201ed50cc5a` |
+| 投递目标 | 固定投递到本维护会话（`this_session`），cwd `D:\2-Area\github-repos\dsh-tac`（mini / win-main） |
+| 授权范围 | fetch 同步 main、检查并按判定清单合并 open PR、在 PR 分支上修有证据的问题并重建产物、发版 PR 合并后打 tag 与 release、按流程推 main；**绝不 force push** |
+
+旧 mac-mbp 任务（`schedule-acac5041-2e65-4873-ad03-1c7ab5d5f6f0`）已迁移到 mini；按下表与「处理流程」「值守：判定清单与合并」「版本发布流程」三节重建。
 
 重建方法：`schedule_create` 一次，`rrule` 用
 
@@ -20,9 +22,9 @@ DTSTART;TZID=Asia/Shanghai:YYYYMMDDT090000
 RRULE:FREQ=DAILY;BYHOUR=9;BYMINUTE=0
 ```
 
-`target` 选 `this_session`（固定投递到本维护会话），prompt 直接复用本文「处理流程」「团队分工」「版本发布流程」三节——它们是
-任务 prompt 的权威副本，改流程时两边一起改。**注意**：任务 prompt 里的提交身份若与本机不一致，按
-`identity/devices/_index.md` 的「设备×代理」取（mac-mbp × DSH = `mbp-dsh`），不照抄别的机器。
+`target` 选 `this_session`（固定投递到本维护会话），prompt 直接复用本文「处理流程」「值守：判定清单与合并」「版本发布流程」三节——它们是
+任务 prompt 的权威副本，改流程时两边一起改。**注意**：提交身份按 `identity/devices/_index.md` 的「设备×代理」取
+（mini × DSH = `mini-dsh`），邮箱用 `git -C D:\2-Area\github-repos\cgartlab-ai-memory log --format='%ae' --author='mini-dsh' -1` 推导，不手敲、不照抄别的机器。
 
 ## 判定清单（全过才算「没问题」）
 
@@ -32,7 +34,7 @@ c) 改动面：`gh pr diff <n> --name-only` 落在插件范围内；无密钥 / 
 d) 产物一致：改了 `src/`、`scripts/` 或 `package.json` 就必须带重建后的 `client.js`（`index.js` 同理）；
    本地复算 `npm run build` 后 `git diff --exit-code client.js index.js` 必须干净。
 e) 工程规则：只改 `src/`、不手改产物；快捷键五处同步；用户可见文案 zh + en 齐全；主题 token；不新增运行时依赖。
-f) 文档与版本：`CHANGELOG.md` 有条目；改快捷键 / 设置 / 界面要同步 `README(.zh).md`、`docs/`；
+f) 文档与版本：`CHANGELOG.md` 有条目；改快捷键 / 设置 / 界面要同步 `README.md`、`README.en.md`、`docs/`；
    改 `version` 时 `package-lock.json` 同步、有对应版本小节、产物 banner 版本一致、PR 写明 tag 计划。
 g) 测试：`npm test` 全绿；新行为有回归测试；不得为变绿删测试或放宽断言。
 
@@ -44,15 +46,16 @@ g) 测试：`npm test` 全绿；新行为有回归测试；不得为变绿删测
    `package.json` / `package-lock.json` / `CHANGELOG.md` 的版本一致性。
 2. **只读巡检**（`macos-compat` 与 `feature-audit` 并行）：各自产出问题清单，逐条标明「已验证 / 没查成 / 未验证」。
    检查域见本文「团队分工」。
-3. **修复**（`patch-delivery`）：汇总去重定级，**只修有真实证据的问题**；改动落在 `src/` → `npm run build`；
+3. **修复**：在 PR 分支上修有真实证据的问题；改动落在 `src/` → `npm run build`；
    每改一处回读并跑相关测试。有用户可见改动时 bump patch 版本（`package.json` + `package-lock.json` + `CHANGELOG.md`），
    重建产物一起提交。四项自检必须全绿，且重建后 `git diff --exit-code client.js index.js` 干净；
    绿不了就如实报告阻塞，不硬提交、不删测试绕过检查。一次一个意图提交。
-   提交身份按本机取（mac-mbp × DSH = `mbp-dsh`，邮箱用 `git log --format='%ae' --author='mbp-dsh' -1` 推导，不手敲）。
-4. **推 PR**：推到独立分支（`fix/` `feat/` `docs/` `chore/` 前缀，工作区 hooks 会校验），
-   `gh pr create` 到 `main`，正文写动机 / 改动 / 验证 / 文档与版本一致性。开 PR 前先查同 head 是否已有开放 PR。
-   **不直接 push 到 `main`、不自动合并任何 PR**（合并由人或值守流程在判定通过后执行）。
-5. **报告**：同步到哪个 commit、发现 / 修复了什么、四项自检结果、PR 编号与链接、未验证项、待人工处理项。
+   提交身份按本机取（mini × DSH = `mini-dsh`，邮箱从 `cgartlab-ai-memory` 推导，提交后核对 author）。
+4. **合并或推 PR**：判定全过的 open PR 按「值守：判定清单与合并」合并；需要新提交时推独立分支
+   （`fix/` `feat/` `docs/` `chore/` 前缀，工作区 hooks 会校验），`gh pr create` 到 `main`，
+   正文写动机 / 改动 / 验证 / 文档与版本一致性。开 PR 前先查同 head 是否已有开放 PR。
+5. **报告**：同步到哪个 commit、PR 列表与逐条判定、合并后 main HEAD 与 CI 结论、是否发版（版本 / tag / release 链接）、
+   四项自检结果、未验证项、一条「需要人决定的事」（没有写「无」）。
    **「没查成」不得写成「没有」**：查不到、权限不足、CI 未出结果都要写明原因。
 
 ## 值守：判定清单与合并
@@ -93,21 +96,10 @@ g) 测试：`npm test` 全绿；新行为有回归测试；不得为变绿删测
   **macOS 上等价写法是把 `$env:NO_PROXY=''` 换成命令前缀 `NO_PROXY= git -c … push …`，本机尚未实测**——没验证过的写法不要写成结论。
 - 仍失败再改用 `gh api` 读写文件（在服务端产生提交），不要用 reset / force 硬来。
 
-## 团队分工（每日任务使用）
+## 执行方式
 
-每日 09:00 任务用固定四人团队（`send_message` / `team_task_create` 派发，**主会话不要自己重做它们的检查**）；
-`team_task_create` 建任务时在 `write_scopes` 声明范围。
-
-| 成员 | 职责 | 写范围 |
-| --- | --- | --- |
-| `main-sync` | 同步、ahead/behind、版本与 CHANGELOG 一致性 | 无（只读 + git refs） |
-| `macos-compat` | macOS 兼容：IS_MAC、`⌥` 标签与规范顺序、安全区与全屏、真实 GUI 0 错误 | 无 |
-| `feature-audit` | 全功能回归：四项自检、功能矩阵、i18n、文档一致、真实 GUI、远程足迹 | 无（可跑命令） |
-| `patch-delivery` | 汇总去重定级、修复、重建产物、提交、推分支 + 开 PR | `src/`、`package*.json`、`CHANGELOG.md`、`README*.md`、`test/*`、`docs/*`、`client.js`、`index.js` |
-
-**为什么只有一个写者**：`src/` 里多个模块会一起改（combos / styles / i18n / apply / features），
-并发写同一批文件必然冲突；三名检查员只读并产出问题清单，由 `patch-delivery` 串行修复。
-合并由每日定时任务（或人）在判定通过后执行，`patch-delivery` 只负责把 PR 准备好。
+当前 mini 上由单会话串行执行 fetch → PR 检查 → 必要时在 PR 分支修复 → 合并 → 报告，不派团队。
+`src/` 里多个模块会一起改（combos / styles / i18n / apply / features），所以任何修复都串行落地、一次一个意图提交。
 
 ## 仓库规则速查（0.3.0 起）
 
