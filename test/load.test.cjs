@@ -483,7 +483,8 @@ test('the collapsed bar glows without changing its geometry on hover', () => {
      an endless flicker. Hover may only brighten the glow, never resize or translate the bar. */
   assert.match(source, /\.pbx-hud\.collapsed\{display:block;width:5px;height:46px/, 'the bar is a slim fixed-size strip');
   assert.match(source, /\.pbx-hud\.collapsed\.live\{animation:pbxHudBarPulse/, 'running sessions blink faster');
-  assert.match(source, /@keyframes pbxHudBarGlow\{[^}]*--dsw-alias-brand-primary/, 'the idle glow uses the theme blue');
+  assert.match(source, /@keyframes pbxHudBarGlow\{[^}]*--dsw-alias-brand-primary-new-colorprimary-new-color/, 'the idle glow uses the platform blue, not the near-black brand-primary token');
+  assert.doesNotMatch(source, /\.pbx-hud\.collapsed\{[^}]*--dsw-alias-brand-primary\)/, 'the collapsed bar never resolves to the near-black foreground token');
   assert.match(source, /\.pbx-hud\.collapsed:hover\{filter:brightness\(1\.35\)\}/, 'hover changes only brightness');
   assert.doesNotMatch(source, /\.pbx-hud\.collapsed:hover\{[^}]*(?:width|height|transform|padding)/);
   assert.doesNotMatch(source, /\.pbx-hud\.tucked:hover/);

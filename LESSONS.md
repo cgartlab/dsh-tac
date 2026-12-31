@@ -182,3 +182,7 @@
 - 失误：在 `79e9d54` 解决 CHANGELOG 冲突时整体取了旧文件，把已随 v0.3.2 发布的 13 条又写回 `[未发布]`，同一批条目在两个小节重复——下一个版本会再"发"一遍已发布内容，读者也无法判断哪些真的没发 → 规则：解决 CHANGELOG 冲突以**已发布 tag 的版本小节**为准；发版后再合并分支，先按「条目前 40 字」比对 `[未发布]` 与各版本小节，重叠即删 → 证据：`76e6d81`（折叠）、`79e9d54`（merge 回退）、本轮修复
 
 - 失误：0.6.9 发版用 `release:tag -- --install` 收尾，tag 与 registry 都成功了，最后一步却崩在 `spawnSync pnpm ENOENT`——同一文件里第 30 行早就写好了 `exec()`（注释原文："npm/pnpm 是 .cmd shim，Node 26 拒绝直接 spawn 批处理"），而新加的 `--install` 分支自己写了裸 `execFileSync('pnpm', …, { shell: false })`，正好绕过了为这个问题准备的辅助函数 → 规则：Windows 上调用 npm/pnpm/npx 一律走既有的 shim 转发，不新写裸 `execFileSync`；加代码前先在同一文件里找"是不是已经有人为同一个问题写过辅助函数"，绕过它比写错更隐蔽（错误信息只报 ENOENT，看起来像"没装 pnpm"，实际 `pnpm.cmd` 就在 PATH 上） → 证据：`scripts/release-tag.mjs` 的 `exec()` / `SHELL_SHIM` 与 `--install` 分支
+
+## 主题与颜色
+
+- 失误：0.6.13 的收起灯条用 `--dsw-alias-brand-primary` 当蓝光，在 DSH 亮色主题下它解析成近黑前景色（`--dsw-static-neutral-bluish-1000`），灯条变成黑色而不是 DeepSeek 蓝光（用户报告：亮色模式收缩后是黑的）→ 规则：DSH 的 `--dsw-alias-brand-primary` 是前景墨色（亮色近黑 / 暗色近白），**品牌蓝 / 强调色必须用 `--dsw-alias-brand-primary-new-colorprimary-new-color`**（亮色 `#4176E6`、暗色 `#5686FE`，贴近 logo `#4D6BFE`）；改颜色前先从宿主 `app.asar` 的主题变量表核对两个主题下的实际值，不要从 token 名字推断颜色 → 证据：`src/styles.ts` 的 `.pbx-hud.collapsed` / `pbxHudBarGlow` / `pbxHudBarPulse`、`test/load.test.cjs` 的颜色回归、宿主文档「Emphasis takes the platform's accent, never `--dsw-alias-brand-primary`」
